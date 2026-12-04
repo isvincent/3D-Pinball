@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>3D 經典太空彈珠台 | Space Cadet 指揮廳 (版本四)</title>
+  <meta name="description" content="3D 太空軍校生經典彈珠台 — Space Cadet 指揮廳 版本四，支援桌機與行動裝置的沉浸式 3D 彈珠台遊戲。" />
+  <meta name="theme-color" content="#040712" />
+  <meta name="color-scheme" content="dark" />
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="../icons/web4-192.png" />
+  <link rel="apple-touch-icon" href="../icons/web4-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Space Cadet 指揮廳 4" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Tone.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #040712;
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #canvas-container {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+    .font-tech { font-family: 'Orbitron', 'Share Tech Mono', monospace; }
+    .font-mono-tech { font-family: 'Share Tech Mono', monospace; }
+
+    /* 玻璃擬態科技面板 */
+    .glass-panel {
+      background: rgba(8, 15, 34, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 0 12px rgba(56, 189, 248, 0.12);
+    }
+    .neon-text-cyan {
+      color: #38bdf8;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.8), 0 0 18px rgba(56, 189, 248, 0.4);
+    }
+    .neon-text-amber {
+      color: #fbbf24;
+      text-shadow: 0 0 8px rgba(251, 191, 36, 0.85), 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+    .neon-text-pink {
+      color: #f472b6;
+      text-shadow: 0 0 8px rgba(244, 114, 182, 0.8);
+    }
+
+    /* 遊戲控制按鈕 */
+    .arcade-btn {
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), inset 0 1px 6px rgba(125, 211, 252, 0.4);
+      transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease;
+      touch-action: none;
+    }
+    .arcade-btn:active, .arcade-btn.active {
+      transform: scale(0.94) translateY(2px);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.85) 0%, rgba(37, 99, 235, 0.95) 100%);
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.7), inset 0 0 14px rgba(255, 255, 255, 0.5);
+    }
+    .arcade-btn-launch {
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.88) 0%, rgba(120, 53, 15, 0.94) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.8);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), inset 0 1px 6px rgba(253, 224, 71, 0.45);
+    }
+    .arcade-btn-launch:active, .arcade-btn-launch.active {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.95) 0%, rgba(180, 83, 9, 0.98) 100%);
+      box-shadow: 0 2px 14px rgba(251, 191, 36, 0.85);
+    }
+
+    /* 鏡頭按鈕 */
+    .cam-btn {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      transition: all 0.18s ease;
+    }
+    .cam-btn:hover { background: rgba(30, 41, 59, 0.92); border-color: #38bdf8; }
+    .cam-btn.active {
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.85), rgba(99, 102, 241, 0.85));
+      border-color: #7dd3fc;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+    }
+
+    /* 訊息橫幅動畫 */
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: translate(-50%, -20px) scale(0.85); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -15px) scale(0.95); }
+    }
+    .banner-anim { animation: bannerPop 2.4s ease forwards; }
+
+    /* TILT 閃爍 */
+    @keyframes tiltFlash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .tilt-flash { animation: tiltFlash 0.35s infinite; }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.5); border-radius: 4px; }
+
+    /* ===== RWD：小螢幕與直向裝置優化 ===== */
+    @supports (height: 100dvh) {
+      html, body, #canvas-container { height: 100dvh; }
+    }
+    @media (max-width: 480px) {
+      .glass-panel { padding: 0.5rem !important; }
+    }
+    #orientation-hint {
+      position: fixed; inset: 0; z-index: 60; display: none;
+      align-items: center; justify-content: center; text-align: center;
+      background: rgba(4, 7, 18, 0.92); color: #e2e8f0; padding: 1.5rem;
+    }
+    @media (orientation: portrait) and (max-width: 640px) {
+      #orientation-hint.enabled { display: flex; }
+    }
+  </style>
+</head>
+<body class="text-slate-100">
+
+  <!-- 3D 畫布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 直向裝置建議橫向遊玩提示 -->
+  <div id="orientation-hint">
+    <div class="glass-panel rounded-2xl p-6 max-w-xs">
+      <div class="text-4xl mb-2">📱↻</div>
+      <div class="font-tech text-sm font-bold neon-text-cyan">建議將裝置轉為橫向</div>
+      <div class="text-xs text-slate-300 mt-2">橫向畫面可獲得最佳彈珠台視野與操作體驗</div>
+      <button id="orientation-hint-close" class="mt-3 text-xs px-3 py-1.5 rounded-lg bg-sky-700/80 hover:bg-sky-600 text-white">我知道了，繼續直向遊玩</button>
+    </div>
+  </div>
+
+  <!-- 頂部中央事件跑馬燈 / 晉升通知 -->
+  <div id="event-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
+    <div class="glass-panel px-6 py-2.5 rounded-full border-2 border-amber-400/80 text-center">
+      <div id="event-banner-title" class="font-tech text-base sm:text-xl font-black neon-text-amber tracking-wider">MISSION COMPLETE!</div>
+      <div id="event-banner-sub" class="text-xs sm:text-sm text-sky-200 font-medium">任務完成獎勵 +5,000</div>
+    </div>
+  </div>
+
+  <!-- TILT 警告覆蓋 -->
+  <div id="tilt-overlay" class="fixed inset-0 z-20 pointer-events-none hidden flex items-center justify-center bg-red-900/25">
+    <div class="glass-panel px-10 py-6 rounded-2xl border-2 border-red-500 text-center tilt-flash">
+      <div class="font-tech text-4xl sm:text-6xl font-black text-red-500 tracking-widest">TILT!</div>
+      <div class="text-red-200 text-sm sm:text-base mt-1">機台過度搖晃 — 擋板已鎖定</div>
+    </div>
+  </div>
+
+  <!-- 左上角：可折疊核心狀態 HUD -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[260px] sm:max-w-[300px]">
+    <div class="glass-panel rounded-2xl p-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+          <span class="font-tech text-xs sm:text-sm font-bold tracking-wider text-sky-300">SPACE CADET 3D</span>
+        </div>
+        <button id="btn-toggle-hud" class="text-xs px-2 py-0.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-sky-300 border border-sky-500/30">
+          收合
+        </button>
+      </div>
+
+      <!-- 核心分數與球數（永遠顯示） -->
+      <div class="mt-2 flex items-baseline justify-between">
+        <div>
+          <div class="text-[10px] text-slate-400 tracking-wider">SCORE 分數</div>
+          <div id="hud-score" class="font-tech text-2xl sm:text-3xl font-black neon-text-amber leading-none">0</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] text-slate-400">BALL / 倍率</div>
+          <div class="font-tech text-sm sm:text-base font-bold text-sky-300">
+            <span id="hud-ball">1</span>/3 <span class="text-pink-400 ml-1" id="hud-mult">1x</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 可折疊詳細區 -->
+      <div id="hud-details" class="mt-2.5 pt-2.5 border-t border-sky-500/20 space-y-2 text-xs">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400">軍階 RANK</span>
+          <span id="hud-rank" class="font-bold text-amber-300">學員 Cadet</span>
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-0.5">
+            <span class="text-slate-400">燃料 FUEL</span>
+            <span id="hud-fuel-pct" class="font-mono-tech text-emerald-400">100%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700">
+            <div id="hud-fuel-bar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-200" style="width: 100%;"></div>
+          </div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2 border border-indigo-500/30">
+          <div class="flex justify-between items-center text-[10px] text-indigo-300 font-bold">
+            <span>當前任務 MISSION</span>
+            <span id="hud-mission-prog" class="font-mono-tech text-sky-300">0/6</span>
+          </div>
+          <div id="hud-mission-name" class="text-xs font-bold text-white mt-0.5">目標訓練 (Target Practice)</div>
+          <div id="hud-mission-desc" class="text-[11px] text-slate-300">擊中發光緩衝蘑菇 6 次</div>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-400">護盾 SHIELD: <b id="hud-shield" class="text-slate-500">待機</b></span>
+          <span class="text-slate-400">最高分: <b id="hud-highscore" class="font-mono-tech text-amber-300">0</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快捷功能列 -->
+    <div class="flex flex-wrap gap-1.5">
+      <button id="btn-audio" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-sky-300 hover:bg-sky-900/50 flex items-center gap-1" title="切換音效">
+        <span>🔊</span><span class="hidden sm:inline">音效開</span>
+      </button>
+      <button id="btn-bgm" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-sky-900/50 flex items-center gap-1" title="切換背景音樂">
+        <span>🎵</span><span class="hidden sm:inline">BGM 關</span>
+      </button>
+      <button id="btn-light-mode" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-300 hover:bg-sky-900/50" title="切換場館燈光">
+        💡 霓虹
+      </button>
+      <button id="btn-coin-restart" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300 hover:bg-emerald-900/40" title="投幣開新局">
+        🪙 新局
+      </button>
+      <button id="btn-help" class="glass-panel px-2.5 py-1.5 rounded-xl text-xs font-bold text-indigo-300 hover:bg-indigo-900/40" title="操作說明">
+        ❓ 說明
+      </button>
+    </div>
+  </div>
+
+  <!-- 右上角：鏡頭切換與「回到全景」 -->
+  <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-1.5">
+    <button id="btn-cam-overview" data-cam="overview" class="cam-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-amber-300 border-amber-400/60 shadow-lg flex items-center gap-1.5">
+      <span>🌐</span><span>回到全景</span>
+    </button>
+    <div class="glass-panel rounded-2xl p-1.5 flex flex-col gap-1">
+      <button data-cam="classic" class="cam-btn active px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-left">🎮 經典實戰視角</button>
+      <button data-cam="plunger" class="cam-btn px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-left">🚀 發射器特寫</button>
+      <button data-cam="back" class="cam-btn px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-left">📊 背面儀表視角</button>
+      <button data-cam="follow" class="cam-btn px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-left">🔮 鋼珠追蹤</button>
+    </div>
+    <div class="text-[10px] text-slate-400 bg-slate-950/60 px-2 py-0.5 rounded-lg hidden sm:block">
+      拖曳旋轉 · 滾輪縮放 · 點擊人物互動
+    </div>
+  </div>
+
+  <!-- 角色對話與互動彈窗 -->
+  <div id="npc-modal" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md hidden">
+    <div class="glass-panel rounded-2xl p-4 border-2 border-sky-400/70 shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div id="npc-avatar" class="w-10 h-10 rounded-full bg-sky-500/20 border border-sky-400 flex items-center justify-center text-xl">🧑‍🚀</div>
+          <div>
+            <div id="npc-name" class="font-bold text-sky-300 text-sm sm:text-base">阿凱 — 資深彈珠台達人</div>
+            <div id="npc-role" class="text-[11px] text-slate-400">點擊選項與角色互動</div>
+          </div>
+        </div>
+        <button id="npc-close" class="text-slate-400 hover:text-white text-lg px-1.5">✕</button>
+      </div>
+      <p id="npc-dialogue" class="mt-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/60"></p>
+      <div id="npc-actions" class="mt-3 flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 操作說明與排行榜彈窗 -->
+  <div id="help-modal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl p-5 max-w-lg w-full max-h-[85vh] overflow-y-auto border-2 border-sky-400/50">
+      <div class="flex justify-between items-center border-b border-sky-500/30 pb-3">
+        <h2 class="font-tech text-lg font-bold neon-text-cyan">SPACE CADET 3D 操作指南</h2>
+        <button id="help-close" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+      </div>
+      <div class="mt-3 space-y-3 text-xs sm:text-sm text-slate-200">
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700">
+          <div class="font-bold text-amber-300 mb-1">⌨️ 鍵盤控制</div>
+          <ul class="space-y-1 text-slate-300">
+            <li>• <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300">Z</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300">A</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300">←</kbd>：左擋板（左翼）</li>
+            <li>• <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300">/</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300">D</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-sky-300">→</kbd>：右擋板（右翼）</li>
+            <li>• 長按 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">空白鍵</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">↓</kbd>：拉動彈簧發射桿並放開發射</li>
+            <li>• <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-pink-300">Shift</kbd> 或 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-pink-300">X</kbd>：輕推機台 Nudge（連推過多會觸發 TILT！）</li>
+          </ul>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700">
+          <div class="font-bold text-sky-300 mb-1">🖱️ 3D 場景與人物互動</div>
+          <p class="text-slate-300 leading-relaxed">
+            桌機可拖曳旋轉視角、滾輪縮放；手機支援單指旋轉、雙指縮放。直接點擊場景中的 <b>阿凱</b>、<b>琳達</b>、<b>老王</b> 三位角色，或點擊機台正面的<b>投幣口</b>，即可觸發專屬對話、雙球練習模式、燈光秀診斷與免費補球！
+          </p>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700">
+          <div class="font-bold text-emerald-300 mb-1">🏆 本機最高分排行榜</div>
+          <div id="help-leaderboard" class="space-y-1 font-mono-tech text-xs text-slate-300"></div>
+        </div>
+      </div>
+      <div class="mt-4 text-right">
+        <button id="help-ok" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm">開始遊玩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部大型半透明觸控/滑鼠遊戲按鍵區 -->
+  <div class="fixed bottom-3 left-0 right-0 z-20 px-3 sm:px-6 pointer-events-none flex items-end justify-between max-w-4xl mx-auto">
+    <!-- 左擋板 -->
+    <button id="btn-left-flipper" class="arcade-btn pointer-events-auto w-24 h-16 sm:w-32 sm:h-16 rounded-2xl flex flex-col items-center justify-center">
+      <span class="font-tech text-sm sm:text-base font-black text-sky-200">◀ 左翼</span>
+      <span class="text-[10px] text-sky-300/80">Z / A / ←</span>
+    </button>
+
+    <!-- 中間：輕推與發射蓄力 -->
+    <div class="flex items-end gap-2 sm:gap-3 pointer-events-auto">
+      <button id="btn-nudge" class="arcade-btn w-14 h-12 sm:w-16 sm:h-14 rounded-2xl flex flex-col items-center justify-center border-pink-400/60">
+        <span class="text-xs sm:text-sm font-bold text-pink-300">輕推</span>
+        <span class="text-[9px] text-pink-200/70">SHIFT</span>
+      </button>
+
+      <div class="flex flex-col items-center gap-1">
+        <!-- 蓄力條 -->
+        <div class="w-24 sm:w-32 h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-amber-400/50">
+          <div id="plunger-power-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 transition-all duration-75" style="width: 0%;"></div>
+        </div>
+        <button id="btn-launch" class="arcade-btn arcade-btn-launch w-24 h-12 sm:w-32 sm:h-14 rounded-2xl flex flex-col items-center justify-center">
+          <span class="font-tech text-xs sm:text-sm font-black text-amber-100">🚀 長按發射</span>
+          <span class="text-[9px] text-amber-200/80">SPACE / ↓</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 右擋板 -->
+    <button id="btn-right-flipper" class="arcade-btn pointer-events-auto w-24 h-16 sm:w-32 sm:h-16 rounded-2xl flex flex-col items-center justify-center">
+      <span class="font-tech text-sm sm:text-base font-black text-sky-200">右翼 ▶</span>
+      <span class="text-[10px] text-sky-300/80">/ / D / →</span>
+    </button>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 3D 經典太空彈珠台 — Microsoft Space Cadet 致敬版
+     * 完整單檔實作：Three.js 3D 場景 + 高精度 2D-to-3D 子步進物理引擎 + Tone.js 音效
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. Tone.js 經典太空彈珠台復古科幻音效與配樂引擎
+    // ============================================================================
+    class SpaceCadetAudio {
+      constructor() {
+        this.enabled = true;
+        this.bgmEnabled = false;
+        this.unlocked = false;
+        this.bgmLoop = null;
+        this.eqLevels = [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2];
+        this.initSynths();
+      }
+
+      initSynths() {
+        try {
+          this.masterVol = new Tone.Volume(-4).toDestination();
+          this.polySynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sawtooth' },
+            envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.2 }
+          }).connect(this.masterVol);
+
+          this.bellSynth = new Tone.FMSynth({
+            harmonicity: 3.5,
+            modulationIndex: 10,
+            envelope: { attack: 0.005, decay: 0.22, sustain: 0.05, release: 0.25 }
+          }).connect(this.masterVol);
+
+          this.mechNoise = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.002, decay: 0.045, sustain: 0, release: 0.02 }
+          }).connect(this.masterVol);
+
+          this.bassSynth = new Tone.MonoSynth({
+            oscillator: { type: 'square' },
+            filter: { Q: 4, type: 'lowpass', rolloff: -12 },
+            envelope: { attack: 0.01, decay: 0.2, sustain: 0.2, release: 0.3 }
+          }).connect(this.masterVol);
+
+          this.warpSynth = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.05, decay: 0.4, sustain: 0.1, release: 0.3 }
+          }).connect(this.masterVol);
+        } catch (e) {
+          console.warn('Tone.js init warning:', e);
+        }
+      }
+
+      async unlock() {
+        if (this.unlocked) return;
+        try {
+          await Tone.start();
+          this.unlocked = true;
+          this.playStartup();
+        } catch (e) {}
+      }
+
+      pulseEQ(intensity = 0.85) {
+        for (let i = 0; i < this.eqLevels.length; i++) {
+          this.eqLevels[i] = Math.min(1, Math.max(this.eqLevels[i], intensity * (0.5 + Math.random() * 0.6)));
+        }
+      }
+
+      playStartup() {
+        if (!this.enabled || !this.unlocked) return;
+        const now = Tone.now();
+        const notes = ['C4', 'E4', 'G4', 'B4', 'C5', 'G4', 'C5'];
+        notes.forEach((n, i) => {
+          this.polySynth.triggerAttackRelease(n, '16n', now + i * 0.075);
+        });
+        this.bassSynth.triggerAttackRelease('C2', '4n', now);
+        this.pulseEQ(1.0);
+      }
+
+      playFlipper() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          this.mechNoise.triggerAttackRelease('32n');
+          this.bassSynth.triggerAttackRelease('G2', '64n');
+          this.pulseEQ(0.45);
+        } catch (e) {}
+      }
+
+      playBumper(level = 0) {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const pitches = ['C5', 'E5', 'G5', 'B5', 'D6'];
+          const note = pitches[Math.min(level, pitches.length - 1)];
+          this.bellSynth.triggerAttackRelease(note, '16n');
+          this.polySynth.triggerAttackRelease([note, 'C4'], '32n');
+          this.pulseEQ(0.95);
+        } catch (e) {}
+      }
+
+      playSlingshot() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const now = Tone.now();
+          this.warpSynth.triggerAttackRelease('A4', '32n', now);
+          this.warpSynth.triggerAttackRelease('E5', '32n', now + 0.04);
+          this.mechNoise.triggerAttackRelease('32n', now);
+          this.pulseEQ(0.8);
+        } catch (e) {}
+      }
+
+      playRollover(step = 0) {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const scale = ['E5', 'G5', 'A5', 'B5', 'D6', 'E6'];
+          this.bellSynth.triggerAttackRelease(scale[step % scale.length], '32n');
+          this.pulseEQ(0.6);
+        } catch (e) {}
+      }
+
+      playPlungerLaunch(power = 0.8) {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const now = Tone.now();
+          this.mechNoise.triggerAttackRelease('16n', now);
+          this.warpSynth.frequency.setValueAtTime(140, now);
+          this.warpSynth.frequency.exponentialRampToValueAtTime(420 + power * 400, now + 0.18);
+          this.warpSynth.triggerAttackRelease('C4', '8n', now);
+          this.pulseEQ(0.9);
+        } catch (e) {}
+      }
+
+      playWormhole() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const now = Tone.now();
+          this.warpSynth.frequency.setValueAtTime(220, now);
+          this.warpSynth.frequency.exponentialRampToValueAtTime(980, now + 0.25);
+          this.warpSynth.frequency.exponentialRampToValueAtTime(180, now + 0.55);
+          this.warpSynth.triggerAttackRelease('A4', '2n', now);
+          this.pulseEQ(1.0);
+        } catch (e) {}
+      }
+
+      playDropTarget() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          this.mechNoise.triggerAttackRelease('32n');
+          this.polySynth.triggerAttackRelease(['D5', 'A5'], '16n');
+          this.pulseEQ(0.75);
+        } catch (e) {}
+      }
+
+      playSpinner() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          this.bellSynth.triggerAttackRelease('F6', '64n');
+          this.pulseEQ(0.35);
+        } catch (e) {}
+      }
+
+      playRankUp() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const now = Tone.now();
+          const fanfare = [
+            ['C4', 'E4', 'G4'],
+            ['F4', 'A4', 'C5'],
+            ['G4', 'B4', 'D5'],
+            ['C5', 'E5', 'G5']
+          ];
+          fanfare.forEach((chord, idx) => {
+            this.polySynth.triggerAttackRelease(chord, '8n', now + idx * 0.14);
+          });
+          this.pulseEQ(1.0);
+        } catch (e) {}
+      }
+
+      playDrain() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const now = Tone.now();
+          ['G3', 'E3', 'C3', 'G2'].forEach((n, i) => {
+            this.bassSynth.triggerAttackRelease(n, '16n', now + i * 0.1);
+          });
+          this.pulseEQ(0.5);
+        } catch (e) {}
+      }
+
+      playTilt() {
+        if (!this.enabled || !this.unlocked) return;
+        try {
+          const now = Tone.now();
+          for (let i = 0; i < 3; i++) {
+            this.bassSynth.triggerAttackRelease('F#2', '16n', now + i * 0.14);
+          }
+          this.pulseEQ(0.9);
+        } catch (e) {}
+      }
+
+      toggleBGM() {
+        this.bgmEnabled = !this.bgmEnabled;
+        if (this.bgmEnabled) {
+          this.unlock().then(() => this.startBGM());
+        } else {
+          this.stopBGM();
+        }
+        return this.bgmEnabled;
+      }
+
+      startBGM() {
+        if (this.bgmLoop) return;
+        const bassPattern = ['C2', 'C2', 'G2', 'C2', 'A#1', 'A#1', 'F2', 'G2'];
+        const leadPattern = ['C4', null, 'G4', 'A#4', 'C5', null, 'G4', 'F4'];
+        let step = 0;
+        Tone.Transport.bpm.value = 128;
+        this.bgmLoop = new Tone.Loop((time) => {
+          if (!this.enabled || !this.bgmEnabled) return;
+          const b = bassPattern[step % bassPattern.length];
+          const l = leadPattern[step % leadPattern.length];
+          this.bassSynth.triggerAttackRelease(b, '16n', time, 0.35);
+          if (l) this.polySynth.triggerAttackRelease(l, '16n', time, 0.22);
+          this.pulseEQ(0.45);
+          step++;
+        }, '8n').start(0);
+        Tone.Transport.start();
+      }
+
+      stopBGM() {
+        if (this.bgmLoop) {
+          this.bgmLoop.stop();
+          this.bgmLoop.dispose();
+          this.bgmLoop = null;
+        }
+        Tone.Transport.stop();
+      }
+    }
+
+    const audio = new SpaceCadetAudio();
+
+    // ============================================================================
+    // 2. 遊戲核心狀態、軍階、任務與排行榜
+    // ============================================================================
+    const RANKS = [
+      { name: '學員 Cadet', minScore: 0 },
+      { name: '少尉 Ensign', minScore: 15000 },
+      { name: '中尉 Lieutenant', minScore: 40000 },
+      { name: '上校 Captain', minScore: 80000 },
+      { name: '指揮官 Commander', minScore: 150000 },
+      { name: '艦隊上將 Admiral', minScore: 300000 }
+    ];
+
+    const MISSIONS = [
+      { id: 'target', name: '目標訓練 (Target Practice)', desc: '擊中發光緩衝蘑菇 6 次', target: 6, reward: 5000 },
+      { id: 'launch', name: '發射訓練 (Launch Training)', desc: '通過頂部通道或旋轉旗 4 次', target: 4, reward: 6500 },
+      { id: 'wormhole', name: '蟲洞躍遷 (Wormhole Warp)', desc: '進入超空間蟲洞 2 次', target: 2, reward: 10000 },
+      { id: 'fuel', name: '燃料補給 (Fuel Rescue)', desc: '通過燃料通道 4 次', target: 4, reward: 7500 },
+      { id: 'alien', name: '外星艦隊迎擊 (Alien Invasion)', desc: '擊倒立體落靶 3 次', target: 3, reward: 15000 }
+    ];
+
+    const gameState = {
+      score: 0,
+      highScore: 0,
+      leaderboard: [],
+      ballNum: 1,
+      maxBalls: 3,
+      multiplier: 1,
+      fuel: 100,
+      rankIdx: 0,
+      missionIdx: 0,
+      missionProgress: 0,
+      shieldActive: false,
+      shieldTimer: 0,
+      tilted: false,
+      nudgeCount: 0,
+      lastNudgeTime: 0,
+      gameOver: false,
+      multiballPractice: false,
+      lightMode: 0, // 0: 經典霓虹, 1: 明亮展廳, 2: 太空紅警
+      lightShowTimer: 0,
+      stats: {
+        bumperHits: 0,
+        slingshotHits: 0,
+        wormholeWarps: 0,
+        spinnerSpins: 0,
+        ballSpeed: 0,
+        spinnerRPM: 0,
+        coilTemp: 36.5
+      },
+      dmdMessage: 'PRESS SPACE TO LAUNCH!',
+      dmdMessageTimer: 0
+    };
+
+    function loadLeaderboard() {
+      try {
+        const raw = localStorage.getItem('space_cadet_3d_scores');
+        if (raw) {
+          gameState.leaderboard = JSON.parse(raw);
+          if (gameState.leaderboard.length > 0) {
+            gameState.highScore = gameState.leaderboard[0].score;
+          }
+        } else {
+          gameState.leaderboard = [
+            { name: 'CADET-PRO', score: 85000 },
+            { name: 'LINDA-TECH', score: 52000 },
+            { name: 'BOSS-WANG', score: 28000 }
+          ];
+          gameState.highScore = 85000;
+        }
+      } catch (e) {
+        gameState.leaderboard = [{ name: 'CADET', score: 50000 }];
+        gameState.highScore = 50000;
+      }
+    }
+
+    function saveScoreToLeaderboard(score) {
+      if (score <= 0) return;
+      gameState.leaderboard.push({
+        name: RANKS[gameState.rankIdx].name.split(' ')[1] || 'CADET',
+        score: Math.floor(score)
+      });
+      gameState.leaderboard.sort((a, b) => b.score - a.score);
+      gameState.leaderboard = gameState.leaderboard.slice(0, 5);
+      gameState.highScore = gameState.leaderboard[0].score;
+      try {
+        localStorage.setItem('space_cadet_3d_scores', JSON.stringify(gameState.leaderboard));
+      } catch (e) {}
+    }
+
+    loadLeaderboard();
+
+    // ============================================================================
+    // 3. Three.js 場景、鏡頭、燈光與 OrbitControls 初始化
+    // ============================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050916);
+    scene.fog = new THREE.FogExp2(0x050916, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 150);
+    // 預設進入「經典實戰視角」
+    camera.position.set(0, 17.5, 16.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 5;
+    controls.maxDistance = 42;
+    controls.target.set(0, 3.8, 1.5);
+    controls.update();
+
+    // 多層次動態光源系統
+    const ambientLight = new THREE.AmbientLight(0x3b4d7a, 0.75);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x1e1b4b, 0.55);
+    scene.add(hemiLight);
+
+    // 主聚光燈（照亮彈珠台與陰影）
+    const mainSpot = new THREE.SpotLight(0xe0f2fe, 1.8, 50, Math.PI / 4.2, 0.45, 1);
+    mainSpot.position.set(2, 22, 8);
+    mainSpot.castShadow = true;
+    mainSpot.shadow.mapSize.width = 1024;
+    mainSpot.shadow.mapSize.height = 1024;
+    mainSpot.shadow.bias = -0.0005;
+    scene.add(mainSpot);
+    scene.add(mainSpot.target);
+    mainSpot.target.position.set(0, 3.5, 0);
+
+    // 霓虹氛圍點光源
+    const cyanLight = new THREE.PointLight(0x00e5ff, 1.6, 26);
+    cyanLight.position.set(-10, 9, 4);
+    scene.add(cyanLight);
+
+    const magentaLight = new THREE.PointLight(0xd946ef, 1.5, 26);
+    magentaLight.position.set(10, 9, -4);
+    scene.add(magentaLight);
+
+    const redAlertLight = new THREE.PointLight(0xff1744, 0, 35);
+    redAlertLight.position.set(0, 14, 0);
+    scene.add(redAlertLight);
+
+    // ============================================================================
+    // 4. 程序化高解析度 Canvas 紋理生成（版面、DMD、戰情牆、技師儀表）
+    // ============================================================================
+    function createPlayfieldTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 1840;
+      const ctx = c.getContext('2d');
+
+      // 深邃太空星雲底色
+      const bg = ctx.createRadialGradient(480, 920, 80, 480, 920, 1100);
+      bg.addColorStop(0, '#172554');
+      bg.addColorStop(0.45, '#0f172a');
+      bg.addColorStop(1, '#040712');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // 星點與星雲光暈
+      for (let i = 0; i < 320; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.7})`;
+        const r = Math.random() * 2.2;
+        ctx.beginPath();
+        ctx.arc(Math.random() * c.width, Math.random() * c.height, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 紫色/青色星雲暈染
+      const neb1 = ctx.createRadialGradient(300, 500, 20, 300, 500, 340);
+      neb1.addColorStop(0, 'rgba(139, 92, 246, 0.35)');
+      neb1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = neb1;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const neb2 = ctx.createRadialGradient(680, 1100, 20, 680, 1100, 360);
+      neb2.addColorStop(0, 'rgba(14, 165, 233, 0.28)');
+      neb2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = neb2;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // 中央經典 Space Cadet 任務星環
+      const cx = 468, cy = 1040;
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(cx, cy, 175, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([18, 12]);
+      ctx.beginPath(); ctx.arc(cx, cy, 145, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 內部星際徽章文字
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath(); ctx.arc(cx, cy, 125, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '900 38px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SPACE', cx, cy - 12);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('CADET', cx, cy + 36);
+      ctx.font = '700 18px Orbitron, sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('STARFLEET COMMAND', cx, cy + 72);
+      ctx.restore();
+
+      // 發射箭頭標誌
+      const drawArrow = (x, y, angle, color, label) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -45); ctx.lineTo(24, 15); ctx.lineTo(0, 2); ctx.lineTo(-24, 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        if (label) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '700 20px Orbitron, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, y + 48);
+        }
+      };
+
+      drawArrow(200, 820, -0.35, 'rgba(56, 189, 248, 0.75)', 'ORBIT');
+      drawArrow(468, 760, 0, 'rgba(251, 191, 36, 0.75)', 'ATTACK');
+      drawArrow(730, 820, 0.35, 'rgba(244, 114, 182, 0.75)', 'WARP');
+
+      // 右側發射道條紋
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.8)';
+      ctx.fillRect(935, 360, 80, 1450);
+      for (let y = 400; y < 1760; y += 60) {
+        ctx.fillStyle = y % 120 === 0 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(975, y); ctx.lineTo(998, y + 25); ctx.lineTo(952, y + 25);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // 燃料通道標示
+      ctx.fillStyle = '#10b981';
+      ctx.font = '900 24px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FUEL', 140, 1280);
+      ctx.fillText('FUEL', 795, 1280);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    // 動態 DMD 點陣 LED 顯示器
+    const dmdCanvas = document.createElement('canvas');
+    dmdCanvas.width = 512; dmdCanvas.height = 192;
+    const dmdCtx = dmdCanvas.getContext('2d');
+    const dmdTexture = new THREE.CanvasTexture(dmdCanvas);
+
+    function updateDMDTexture(time) {
+      const ctx = dmdCtx;
+      ctx.fillStyle = '#090504';
+      ctx.fillRect(0, 0, 512, 192);
+
+      // 點陣網格質感
+      ctx.fillStyle = 'rgba(255, 140, 0, 0.06)';
+      for (let y = 0; y < 192; y += 6) {
+        ctx.fillRect(0, y, 512, 1);
+      }
+
+      ctx.textAlign = 'center';
+      // 上排狀態
+      ctx.fillStyle = '#fb923c';
+      ctx.font = '700 22px "Share Tech Mono", monospace';
+      ctx.fillText(`BALL ${gameState.ballNum}/${gameState.maxBalls}   MULT ${gameState.multiplier}X   FUEL ${Math.round(gameState.fuel)}%`, 256, 34);
+
+      // 中央大字分數
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 62px Orbitron, monospace';
+      ctx.fillText(Math.floor(gameState.score).toLocaleString(), 256, 112);
+
+      // 底部跑馬燈 / 軍階
+      ctx.fillStyle = gameState.tilted ? '#ef4444' : '#38bdf8';
+      ctx.font = '700 22px "Noto Sans TC", monospace';
+      const msg = gameState.tilted
+        ? '*** TILT! FLIPPERS LOCKED ***'
+        : (gameState.dmdMessageTimer > 0 ? gameState.dmdMessage : `RANK: ${RANKS[gameState.rankIdx].name}`);
+      ctx.fillText(msg, 256, 166);
+
+      dmdTexture.needsUpdate = true;
+    }
+
+    // 牆面大型 3D 戰情與物理遙測螢幕
+    const wallScreenCanvas = document.createElement('canvas');
+    wallScreenCanvas.width = 768; wallScreenCanvas.height = 448;
+    const wallCtx = wallScreenCanvas.getContext('2d');
+    const wallScreenTexture = new THREE.CanvasTexture(wallScreenCanvas);
+
+    function updateWallScreen(time) {
+      const ctx = wallCtx;
+      ctx.fillStyle = '#040b18';
+      ctx.fillRect(0, 0, 768, 448);
+
+      // 科技邊框
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 752, 432);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '900 24px Orbitron, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('STARFLEET TELEMETRY // 物理遙測與戰情中心', 28, 46);
+
+      // 左側：雷達掃描圈
+      const rx = 135, ry = 175, rr = 88;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rx, ry, rr * 0.55, 0, Math.PI * 2); ctx.stroke();
+      const sweep = (time * 2.2) % (Math.PI * 2);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + Math.cos(sweep) * rr, ry + Math.sin(sweep) * rr);
+      ctx.stroke();
+
+      // 中央：碰撞統計長條圖
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 16px "Noto Sans TC", sans-serif';
+      ctx.fillText('即時物理數據', 265, 92);
+      const bars = [
+        { label: '鋼珠速度', val: Math.min(100, gameState.stats.ballSpeed * 3.5), txt: `${gameState.stats.ballSpeed.toFixed(1)} m/s`, col: '#38bdf8' },
+        { label: '蘑菇撞擊', val: Math.min(100, gameState.stats.bumperHits * 4), txt: `${gameState.stats.bumperHits}`, col: '#f472b6' },
+        { label: '旋轉旗RPM', val: Math.min(100, gameState.stats.spinnerRPM / 8), txt: `${Math.round(gameState.stats.spinnerRPM)}`, col: '#fbbf24' },
+        { label: '蟲洞躍遷', val: Math.min(100, gameState.stats.wormholeWarps * 20), txt: `${gameState.stats.wormholeWarps}`, col: '#a78bfa' }
+      ];
+      bars.forEach((b, i) => {
+        const by = 112 + i * 44;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(b.label, 265, by + 16);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(355, by, 145, 20);
+        ctx.fillStyle = b.col;
+        ctx.fillRect(355, by, 145 * (b.val / 100), 20);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(b.txt, 508, by + 16);
+      });
+
+      // 右側：排行榜
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 18px Orbitron, sans-serif';
+      ctx.fillText('HIGH SCORES', 585, 92);
+      ctx.font = '700 15px "Share Tech Mono", monospace';
+      gameState.leaderboard.slice(0, 5).forEach((entry, idx) => {
+        ctx.fillStyle = idx === 0 ? '#fde047' : '#cbd5e1';
+        ctx.fillText(`${idx + 1}. ${entry.name.slice(0, 7).padEnd(7, ' ')} ${entry.score}`, 585, 124 + idx * 28);
+      });
+
+      // 底部：即時音訊/震動波形
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let x = 28; x < 740; x += 8) {
+        const amp = 14 + audio.eqLevels[Math.floor((x / 740) * 8)] * 36;
+        const y = 365 + Math.sin(x * 0.04 + time * 10) * amp * Math.sin((x / 740) * Math.PI);
+        if (x === 28) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      wallScreenTexture.needsUpdate = true;
+    }
+
+    // 技師控制台 3D 診斷儀表板
+    const techCanvas = document.createElement('canvas');
+    techCanvas.width = 512; techCanvas.height = 320;
+    const techCtx = techCanvas.getContext('2d');
+    const techTexture = new THREE.CanvasTexture(techCanvas);
+
+    function updateTechDashboard(plungerPower) {
+      const ctx = techCtx;
+      ctx.fillStyle = '#071020';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(6, 6, 500, 308);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 18px Orbitron, sans-serif';
+      ctx.fillText('DIAGNOSTIC CONSOLE // 技師診斷台', 20, 34);
+
+      // 繪製兩個指針錶（發射張力、線圈溫度）
+      const drawGauge = (cx, cy, r, val01, label, unitText, color) => {
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+
+        ctx.strokeStyle = color;
+        ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * val01)); ctx.stroke();
+
+        const ang = Math.PI * (0.75 + 1.5 * val01);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * (r - 12), cy + Math.sin(ang) * (r - 12));
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 14px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, cy + r + 18);
+        ctx.fillStyle = color;
+        ctx.font = '700 16px "Share Tech Mono", monospace';
+        ctx.fillText(unitText, cx, cy + 22);
+      };
+
+      drawGauge(115, 145, 58, plungerPower, '發射張力', `${Math.round(plungerPower * 100)}%`, '#fbbf24');
+      const tempNorm = Math.min(1, (gameState.stats.coilTemp - 25) / 60);
+      drawGauge(275, 145, 58, tempNorm, '電磁線圈溫度', `${gameState.stats.coilTemp.toFixed(1)}°C`, '#f472b6');
+
+      // 系統電壓與傾角狀態
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 14px "Share Tech Mono", monospace';
+      ctx.fillText('TILT ANGLE : 6.5° OK', 360, 105);
+      ctx.fillText('VOLTAGE    : 48.2V', 360, 135);
+      ctx.fillText(`FUEL CELL  : ${Math.round(gameState.fuel)}%`, 360, 165);
+      ctx.fillStyle = gameState.shieldActive ? '#34d399' : '#64748b';
+      ctx.fillText(`SHIELD     : ${gameState.shieldActive ? 'ACTIVE' : 'OFF'}`, 360, 195);
+
+      // 底部系統健康條
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(24, 255, 464, 34);
+      ctx.fillStyle = gameState.tilted ? '#ef4444' : '#10b981';
+      ctx.fillRect(24, 255, 464 * (gameState.fuel / 100), 34);
+      ctx.fillStyle = '#040712';
+      ctx.font = '900 16px Orbitron, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(gameState.tilted ? 'WARNING: TILT DETECTED' : 'ALL SYSTEMS NOMINAL', 256, 278);
+
+      techTexture.needsUpdate = true;
+    }
+
+    // ============================================================================
+    // 5. 建立 3D 復古科幻街機太空指揮廳與彈珠台機台
+    // ============================================================================
+    const interactiveObjects = []; // 供 Raycaster 點擊互動
+
+    // --- 5.1 建築空間（棋盤反光地板、牆面、天花板桁架、霓虹燈管） ---
+    function buildArcadeHall() {
+      const hallGroup = new THREE.Group();
+
+      // 科技棋盤地板貼圖
+      const fc = document.createElement('canvas');
+      fc.width = 512; fc.height = 512;
+      const fctx = fc.getContext('2d');
+      fctx.fillStyle = '#090e1d';
+      fctx.fillRect(0, 0, 512, 512);
+      fctx.fillStyle = '#111b33';
+      for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+          if ((x + y) % 2 === 0) fctx.fillRect(x * 64, y * 64, 64, 64);
+        }
+      }
+      fctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      fctx.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 64) {
+        fctx.beginPath(); fctx.moveTo(i, 0); fctx.lineTo(i, 512); fctx.stroke();
+        fctx.beginPath(); fctx.moveTo(0, i); fctx.lineTo(512, i); fctx.stroke();
+      }
+      const floorTex = new THREE.CanvasTexture(fc);
+      floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+      floorTex.repeat.set(8, 8);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(70, 70),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35, metalness: 0.3 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      hallGroup.add(floor);
+
+      // 牆面（後牆、左牆、右牆）
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x0b1224, roughness: 0.7, metalness: 0.25 });
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(50, 22, 1), wallMat);
+      backWall.position.set(0, 11, -18);
+      hallGroup.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1, 22, 46), wallMat);
+      leftWall.position.set(-22, 11, 2);
+      hallGroup.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(1, 22, 46), wallMat);
+      rightWall.position.set(22, 11, 2);
+      hallGroup.add(rightWall);
+
+      // 立體建築肋條與霓虹燈管
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 });
+      const neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+
+      for (let x = -18; x <= 18; x += 9) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(1.1, 22, 1.2), ribMat);
+        rib.position.set(x, 11, -17.3);
+        hallGroup.add(rib);
+
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 20, 0.2), x % 18 === 0 ? neonCyanMat : neonPinkMat);
+        strip.position.set(x, 11, -16.65);
+        hallGroup.add(strip);
+      }
+
+      // 天花板鋼構橫樑
+      for (let z = -14; z <= 14; z += 7) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(44, 0.6, 0.6), ribMat);
+        beam.position.set(0, 20.5, z);
+        hallGroup.add(beam);
+      }
+
+      // 後牆大型 3D 戰情與遙測螢幕
+      const wallFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(15.6, 9.2, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.2 })
+      );
+      wallFrame.position.set(0, 12.2, -17.1);
+      hallGroup.add(wallFrame);
+
+      const wallScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(14.8, 8.5),
+        new THREE.MeshBasicMaterial({ map: wallScreenTexture })
+      );
+      wallScreen.position.set(0, 12.2, -16.82);
+      hallGroup.add(wallScreen);
+
+      scene.add(hallGroup);
+    }
+    buildArcadeHall();
+
+    // --- 5.2 運轉中的 3D 設備（全像星球儀、伺服器機櫃、音波柱、換幣機、技師控制台） ---
+    const animatedProps = {
+      planet: null,
+      ring: null,
+      moonPivot: null,
+      fans: [],
+      eqBars: [],
+      radarBeacon: null
+    };
+
+    function buildHallProps() {
+      // 1. 左前角「全像星球儀投影座」
+      const holoGroup = new THREE.Group();
+      holoGroup.position.set(-12.5, 0, -6.5);
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.2, 2.6, 1.4, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
+      );
+      base.position.y = 0.7;
+      holoGroup.add(base);
+
+      const emitter = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 1.5, 0.2, 24),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      emitter.position.y = 1.45;
+      holoGroup.add(emitter);
+
+      const planet = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.55, 2),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.75 })
+      );
+      planet.position.y = 4.2;
+      holoGroup.add(planet);
+      animatedProps.planet = planet;
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(2.4, 0.08, 12, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.8 })
+      );
+      ring.position.y = 4.2;
+      ring.rotation.x = Math.PI * 0.38;
+      holoGroup.add(ring);
+      animatedProps.ring = ring;
+
+      const moonPivot = new THREE.Group();
+      moonPivot.position.y = 4.2;
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      moon.position.set(2.9, 0.4, 0);
+      moonPivot.add(moon);
+      holoGroup.add(moonPivot);
+      animatedProps.moonPivot = moonPivot;
+      scene.add(holoGroup);
+
+      // 2. 左後方「運轉中的伺服器主機機櫃」
+      const srvGroup = new THREE.Group();
+      srvGroup.position.set(-14.5, 0, -14.2);
+      const srvBody = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 7.6, 2.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.35 })
+      );
+      srvBody.position.y = 3.8;
+      srvBody.castShadow = true;
+      srvGroup.add(srvBody);
+
+      // 旋轉散熱風扇
+      for (let i = 0; i < 2; i++) {
+        const fan = new THREE.Group();
+        fan.position.set(-0.7 + i * 1.4, 5.8, 1.25);
+        for (let b = 0; b < 4; b++) {
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(0.18, 0.9, 0.06),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+          );
+          blade.rotation.z = (b * Math.PI) / 4;
+          fan.add(blade);
+        }
+        srvGroup.add(fan);
+        animatedProps.fans.push(fan);
+      }
+      scene.add(srvGroup);
+
+      // 3. 兩側「霓虹音波柱 / 點唱機等化器」
+      const eqGroup = new THREE.Group();
+      eqGroup.position.set(13.5, 0, -13.5);
+      const eqBase = new THREE.Mesh(
+        new THREE.BoxGeometry(6.5, 0.8, 1.8),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7 })
+      );
+      eqBase.position.y = 0.4;
+      eqGroup.add(eqBase);
+
+      for (let i = 0; i < 8; i++) {
+        const barColor = new THREE.Color().setHSL(0.52 + i * 0.05, 0.95, 0.58);
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 1.0, 0.55),
+          new THREE.MeshBasicMaterial({ color: barColor })
+        );
+        bar.position.set(-2.45 + i * 0.7, 1.3, 0);
+        eqGroup.add(bar);
+        animatedProps.eqBars.push(bar);
+      }
+      scene.add(eqGroup);
+
+      // 4. 機台後方「技師診斷控制台（含 3D 動態儀表板）」
+      const techGroup = new THREE.Group();
+      techGroup.position.set(-7.8, 0, -11.5);
+      techGroup.rotation.y = 0.35;
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 2.8, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+      );
+      desk.position.y = 1.4;
+      desk.castShadow = true;
+      techGroup.add(desk);
+
+      const monitor = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.2, 2.6),
+        new THREE.MeshBasicMaterial({ map: techTexture })
+      );
+      monitor.position.set(0, 4.1, 0.1);
+      monitor.rotation.x = -0.15;
+      techGroup.add(monitor);
+
+      const monitorBack = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 2.8, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8 })
+      );
+      monitorBack.position.set(0, 4.1, -0.05);
+      monitorBack.rotation.x = -0.15;
+      techGroup.add(monitorBack);
+      scene.add(techGroup);
+
+      // 5. 右側「自動換幣機」
+      const changer = new THREE.Group();
+      changer.position.set(13.5, 0, -3.5);
+      changer.rotation.y = -0.45;
+      const chBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 5.4, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0x7c2d12, metalness: 0.4, roughness: 0.35 })
+      );
+      chBody.position.y = 2.7;
+      chBody.castShadow = true;
+      changer.add(chBody);
+      const chSign = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.9, 0.15),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      chSign.position.set(0, 4.6, 1.02);
+      changer.add(chSign);
+      scene.add(changer);
+    }
+    buildHallProps();
+
+    // --- 5.3 三位立體擬真可互動角色（阿凱、琳達、老王） ---
+    const npcs = [];
+
+    function createCharacter({ id, name, role, avatar, pos, rotY, jacketColor, pantsColor, hairColor, propType }) {
+      const group = new THREE.Group();
+      group.position.set(pos.x, pos.y, pos.z);
+      group.rotation.y = rotY;
+
+      // 腿部
+      const legMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.7 });
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 2.1, 12), legMat);
+      legL.position.set(-0.28, 1.05, 0); legL.castShadow = true;
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 2.1, 12), legMat);
+      legR.position.set(0.28, 1.05, 0); legR.castShadow = true;
+      group.add(legL, legR);
+
+      // 上半身（可做呼吸與歡呼動畫）
+      const torsoGroup = new THREE.Group();
+      torsoGroup.position.set(0, 2.1, 0);
+
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 1.55, 0.65),
+        new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.55 })
+      );
+      torso.position.y = 0.78; torso.castShadow = true;
+      torsoGroup.add(torso);
+
+      // 頭部
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.5 });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), skinMat);
+      head.position.y = 1.95; head.castShadow = true;
+      torsoGroup.add(head);
+
+      // 頭髮
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.47, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.8 })
+      );
+      hair.position.y = 2.0;
+      torsoGroup.add(hair);
+
+      // 左右手臂
+      const armMat = new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.55 });
+      const armL = new THREE.Group();
+      armL.position.set(-0.72, 1.42, 0);
+      const armLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.35, 10), armMat);
+      armLMesh.position.y = -0.62;
+      armL.add(armLMesh);
+
+      const armR = new THREE.Group();
+      armR.position.set(0.72, 1.42, 0);
+      const armRMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.35, 10), armMat);
+      armRMesh.position.y = -0.62;
+      armR.add(armRMesh);
+
+      // 琳達手持發光平板
+      if (propType === 'tablet') {
+        const tab = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.45, 0.06),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        tab.position.set(0, -1.25, 0.35);
+        tab.rotation.x = -0.6;
+        armR.add(tab);
+        armR.rotation.x = -0.7;
+      }
+
+      torsoGroup.add(armL, armR);
+      group.add(torsoGroup);
+
+      // 頭頂浮動互動標記
+      const marker = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22, 0),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      marker.position.y = 4.9;
+      group.add(marker);
+
+      // 透明點擊碰撞盒（方便點擊）
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 4.8, 1.6),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 2.4;
+      hitBox.userData = { interactType: 'npc', npcId: id };
+      group.add(hitBox);
+      interactiveObjects.push(hitBox);
+
+      scene.add(group);
+      const npcObj = { id, name, role, avatar, group, torsoGroup, armL, armR, marker, cheerTimer: 0, sighTimer: 0 };
+      npcs.push(npcObj);
+      return npcObj;
+    }
+
+    createCharacter({
+      id: 'kai', name: '阿凱 — 資深彈珠台達人', role: '觀戰解說 & 雙球練習導師', avatar: '🕶️',
+      pos: { x: 8.2, y: 0, z: 4.5 }, rotY: -1.15,
+      jacketColor: 0x2563eb, pantsColor: 0x1e293b, hairColor: 0x111827
+    });
+
+    createCharacter({
+      id: 'linda', name: '琳達 — 星艦機台技師', role: '機台診斷 & 護盾燃料維護', avatar: '🔧',
+      pos: { x: -7.5, y: 0, z: -8.2 }, rotY: 0.65,
+      jacketColor: 0x059669, pantsColor: 0x334155, hairColor: 0x78350f, propType: 'tablet'
+    });
+
+    createCharacter({
+      id: 'wang', name: '老王 — 復古街機店長', role: '代幣補給 & 場館燈光控制', avatar: '🪙',
+      pos: { x: 10.6, y: 0, z: -2.2 }, rotY: -1.0,
+      jacketColor: 0xb45309, pantsColor: 0x1f2937, hairColor: 0x9ca3af
+    });
+
+    function triggerNPCCheer() {
+      npcs.forEach(n => { n.cheerTimer = 1.6; n.sighTimer = 0; });
+    }
+    function triggerNPCSigh() {
+      npcs.forEach(n => { n.sighTimer = 1.4; n.cheerTimer = 0; });
+    }
+
+    // ============================================================================
+    // 6. 建立高度擬真的 3D 經典 Space Cadet 彈珠台機台
+    // ============================================================================
+    const PLAYFIELD_TILT = 6.5 * Math.PI / 180; // 經典 6.5 度傾角
+    const cabinetGroup = new THREE.Group();
+    scene.add(cabinetGroup);
+
+    // 機台主體外殼
+    const cabMat = new THREE.MeshStandardMaterial({ color: 0x0f1d45, metalness: 0.45, roughness: 0.35 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.2 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.18 });
+
+    // 4 支金屬機腳
+    [[-4.8, -8.2], [4.8, -8.2], [-4.8, 8.2], [4.8, 8.2]].forEach(([lx, lz]) => {
+      const legH = lz < 0 ? 4.4 : 2.9;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.45, legH, 0.45), metalMat);
+      leg.position.set(lx, legH / 2, lz);
+      leg.castShadow = true;
+      cabinetGroup.add(leg);
+    });
+
+    // 傾斜的彈珠台主群組（所有 2D 物理座標精準映射於此群組！）
+    const playfieldGroup = new THREE.Group();
+    playfieldGroup.position.set(0, 3.85, 0);
+    playfieldGroup.rotation.x = PLAYFIELD_TILT;
+    cabinetGroup.add(playfieldGroup);
+
+    // 機櫃木箱底座
+    const cabBox = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.8, 18.8), cabMat);
+    cabBox.position.set(0, -0.95, 0);
+    cabBox.castShadow = true;
+    cabBox.receiveShadow = true;
+    playfieldGroup.add(cabBox);
+
+    // 左右側霓虹邊條
+    const sideTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 18.9), trimMat);
+    sideTrimL.position.set(-5.42, 0.35, 0);
+    const sideTrimR = sideTrimL.clone();
+    sideTrimR.position.x = 5.42;
+    playfieldGroup.add(sideTrimL, sideTrimR);
+
+    // 機身側邊實體擋板按鈕（會隨按鍵同步壓下）
+    const physBtnL = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.3, 16),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5 })
+    );
+    physBtnL.rotation.z = Math.PI / 2;
+    physBtnL.position.set(-5.48, -0.2, 6.8);
+    const physBtnR = physBtnL.clone();
+    physBtnR.position.x = 5.48;
+    playfieldGroup.add(physBtnL, physBtnR);
+
+    // 前側可互動投幣門與發光退幣鈕
+    const coinDoor = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 1.35, 0.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+    );
+    coinDoor.position.set(-0.5, -0.95, 9.45);
+    coinDoor.userData = { interactType: 'coinDoor' };
+    playfieldGroup.add(coinDoor);
+    interactiveObjects.push(coinDoor);
+
+    const coinLight = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.55, 0.26),
+      new THREE.MeshBasicMaterial({ color: 0xf97316 })
+    );
+    coinLight.position.set(-1.1, -0.95, 9.48);
+    playfieldGroup.add(coinLight);
+
+    // 彈珠台主版面（高解析度 Space Cadet 貼圖）
+    const playfieldMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.0, 18.0),
+      new THREE.MeshStandardMaterial({ map: createPlayfieldTexture(), roughness: 0.28, metalness: 0.15 })
+    );
+    playfieldMesh.rotation.x = -Math.PI / 2;
+    playfieldMesh.receiveShadow = true;
+    playfieldGroup.add(playfieldMesh);
+
+    // 外圍立體護欄
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.2 });
+    const addRailBox = (x, z, w, d, h = 0.65) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), railMat);
+      m.position.set(x, h / 2, z);
+      m.castShadow = true;
+      playfieldGroup.add(m);
+    };
+    addRailBox(-5.15, 0, 0.3, 18.4);
+    addRailBox(5.15, 0, 0.3, 18.4);
+    addRailBox(0, -9.15, 10.6, 0.3);
+    addRailBox(0, 9.15, 10.6, 0.3);
+    // 發射道分隔金屬板
+    addRailBox(4.15, 1.75, 0.14, 14.5, 0.55);
+
+    // 透明玻璃蓋板（微弱反光）
+    const glassMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.2, 18.2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.08,
+        roughness: 0.05, metalness: 0.1, clearcoat: 1.0
+      })
+    );
+    glassMesh.rotation.x = -Math.PI / 2;
+    glassMesh.position.y = 0.95;
+    playfieldGroup.add(glassMesh);
+
+    // 實體彈簧發射桿（拉桿 + 壓縮彈簧）
+    const plungerRod = new THREE.Group();
+    plungerRod.position.set(4.57, 0.25, 9.4);
+    const rodShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.4, 12), metalMat);
+    rodShaft.rotation.x = Math.PI / 2;
+    rodShaft.position.z = 0.4;
+    const rodKnob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.25 })
+    );
+    rodKnob.position.z = 1.65;
+    plungerRod.add(rodShaft, rodKnob);
+    playfieldGroup.add(plungerRod);
+
+    // 立體機台背箱（Backbox）與即時 DMD 螢幕
+    const backbox = new THREE.Group();
+    backbox.position.set(0, 8.2, -9.3);
+    const bbBody = new THREE.Mesh(new THREE.BoxGeometry(10.8, 7.6, 2.4), cabMat);
+    bbBody.castShadow = true;
+    backbox.add(bbBody);
+
+    const dmdMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.6, 3.6),
+      new THREE.MeshBasicMaterial({ map: dmdTexture })
+    );
+    dmdMesh.position.set(0, -1.2, 1.24);
+    backbox.add(dmdMesh);
+
+    // 背箱上半部經典太空標題燈箱
+    const titleCanvas = document.createElement('canvas');
+    titleCanvas.width = 512; titleCanvas.height = 160;
+    const tctx = titleCanvas.getContext('2d');
+    const tg = tctx.createLinearGradient(0, 0, 512, 160);
+    tg.addColorStop(0, '#0f172a'); tg.addColorStop(0.5, '#1e1b4b'); tg.addColorStop(1, '#0c4a6e');
+    tctx.fillStyle = tg; tctx.fillRect(0, 0, 512, 160);
+    tctx.fillStyle = '#38bdf8';
+    tctx.font = '900 44px Orbitron, sans-serif';
+    tctx.textAlign = 'center';
+    tctx.fillText('3D PINBALL', 256, 68);
+    tctx.fillStyle = '#fbbf24';
+    tctx.font = '900 36px Orbitron, sans-serif';
+    tctx.fillText('SPACE CADET', 256, 122);
+    const titleMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.6, 3.0),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(titleCanvas) })
+    );
+    titleMesh.position.set(0, 2.0, 1.24);
+    backbox.add(titleMesh);
+
+    // 機台頂部「雙向旋轉警示星標雷達」
+    const radarGroup = new THREE.Group();
+    radarGroup.position.set(0, 4.3, 0);
+    const radarBar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 0.25), trimMat);
+    const radarOrbL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+    radarOrbL.position.x = -1.2;
+    const radarOrbR = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    radarOrbR.position.x = 1.2;
+    radarGroup.add(radarBar, radarOrbL, radarOrbR);
+    backbox.add(radarGroup);
+    animatedProps.radarBeacon = radarGroup;
+
+    cabinetGroup.add(backbox);
+
+    // ============================================================================
+    // 7. 彈珠台 3D 機關與高精度 2D-to-3D 物理引擎
+    // ============================================================================
+    const BALL_RADIUS = 0.28;
+    const MAIN_CX = -0.425; // 主場地中心 X（右側留給發射道）
+
+    // 靜態碰撞牆段
+    const wallSegments = [];
+    function addWall(x1, y1, x2, y2, restitution = 0.65, isSlingshot = false) {
+      wallSegments.push({ x1, y1, x2, y2, restitution, isSlingshot });
+    }
+
+    // 1. 外圍邊界
+    addWall(-5.0, -9.0, -5.0, 9.0, 0.55); // 左牆
+    addWall(5.0, -9.0, 5.0, 9.0, 0.55);   // 右牆
+    addWall(-5.0, 9.0, 5.0, 9.0, 0.2);    // 底牆
+    addWall(4.15, -5.6, 4.15, 9.0, 0.55); // 發射道隔板
+
+    // 2. 頂部平滑圓弧（引導發射鋼珠順暢進入主場地）
+    const archSteps = 16;
+    for (let i = 0; i < archSteps; i++) {
+      const a1 = Math.PI + (i / archSteps) * Math.PI;
+      const a2 = Math.PI + ((i + 1) / archSteps) * Math.PI;
+      const x1 = Math.cos(a1) * 5.0;
+      const y1 = -4.0 + Math.sin(a1) * 5.0;
+      const x2 = Math.cos(a2) * 5.0;
+      const y2 = -4.0 + Math.sin(a2) * 5.0;
+      addWall(x1, y1, x2, y2, 0.6);
+    }
+
+    // 3. 左右擋板上方引導斜坡（Inlanes）
+    addWall(-5.0, 5.1, -2.18, 6.8, 0.55);
+    addWall(4.15, 5.1, 1.33, 6.8, 0.55);
+
+    // 4. 左右三角彈射器（Slingshots）
+    const slingshotMeshes = [];
+    function buildSlingshot(pts, activeEdgeIdx) {
+      for (let i = 0; i < 3; i++) {
+        const p1 = pts[i], p2 = pts[(i + 1) % 3];
+        addWall(p1[0], p1[1], p2[0], p2[1], i === activeEdgeIdx ? 1.55 : 0.6, i === activeEdgeIdx);
+      }
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      shape.lineTo(pts[1][0], -pts[1][1]);
+      shape.lineTo(pts[2][0], -pts[2][1]);
+      shape.closePath();
+      const geom = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false });
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.5, metalness: 0.5, roughness: 0.25
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.02;
+      playfieldGroup.add(mesh);
+      slingshotMeshes.push({ mesh, flashTimer: 0 });
+    }
+    buildSlingshot([[-4.1, 3.6], [-4.1, 5.0], [-2.7, 5.6]], 2); // 左彈射器（斜邊為 [-2.7,5.6]->[-4.1,3.6]）
+    buildSlingshot([[3.25, 3.6], [3.25, 5.0], [1.85, 5.6]], 2); // 右彈射器
+
+    // 5. 4 顆經典太空緩衝蘑菇（Attack Bumpers）
+    const bumperColors = [0x38bdf8, 0x10b981, 0xa855f7, 0xfbbf24];
+    const bumpers = [
+      { x: MAIN_CX - 1.35, y: -3.2, r: 0.62, level: 0, pop: 0 },
+      { x: MAIN_CX + 1.35, y: -3.2, r: 0.62, level: 0, pop: 0 },
+      { x: MAIN_CX, y: -4.55, r: 0.62, level: 0, pop: 0 },
+      { x: MAIN_CX, y: -1.85, r: 0.62, level: 0, pop: 0 }
+    ];
+
+    bumpers.forEach(b => {
+      const grp = new THREE.Group();
+      grp.position.set(b.x, 0, b.y);
+      const capMat = new THREE.MeshStandardMaterial({
+        color: bumperColors[0], emissive: bumperColors[0], emissiveIntensity: 0.8, roughness: 0.2, metalness: 0.4
+      });
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r * 0.85, 0.45, 24), capMat);
+      cap.position.y = 0.35; cap.castShadow = true;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 0.45, b.r * 0.55, 0.25, 16), metalMat);
+      stem.position.y = 0.12;
+      grp.add(stem, cap);
+      playfieldGroup.add(grp);
+      b.mesh = grp;
+      b.capMat = capMat;
+    });
+
+    // 6. 蟲洞 / 超空間傳送門（Wormhole）
+    const wormhole = { x: 2.4, y: -1.6, r: 0.62, cooldown: 0 };
+    const wormholeGroup = new THREE.Group();
+    wormholeGroup.position.set(wormhole.x, 0.04, wormhole.y);
+    const whRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.1, 12, 32),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc })
+    );
+    whRing.rotation.x = Math.PI / 2;
+    const whCore = new THREE.Mesh(
+      new THREE.CircleGeometry(0.55, 24),
+      new THREE.MeshBasicMaterial({ color: 0x581c87 })
+    );
+    whCore.rotation.x = -Math.PI / 2;
+    wormholeGroup.add(whRing, whCore);
+    playfieldGroup.add(wormholeGroup);
+
+    // 7. 頂部 3 個滾過燈（Rollover Lights）與 2 個燃料通道（Fuel Lanes）
+    const rollovers = [
+      { x: MAIN_CX - 1.5, y: -6.5, lit: false, type: 'top' },
+      { x: MAIN_CX, y: -6.8, lit: false, type: 'top' },
+      { x: MAIN_CX + 1.5, y: -6.5, lit: false, type: 'top' },
+      { x: -3.8, y: 1.5, lit: false, type: 'fuel' },
+      { x: 2.95, y: 1.5, lit: false, type: 'fuel' }
+    ];
+    rollovers.forEach(ro => {
+      const mat = new THREE.MeshBasicMaterial({ color: ro.type === 'fuel' ? 0x064e3b : 0x1e3a8a });
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), mat);
+      pad.position.set(ro.x, 0.03, ro.y);
+      playfieldGroup.add(pad);
+      ro.mat = mat;
+      ro.cooldown = 0;
+    });
+
+    // 8. 立體落靶組（3-Bank Drop Targets）
+    const dropTargets = [
+      { x: -4.25, y: -1.8, down: false },
+      { x: -4.25, y: -0.9, down: false },
+      { x: -4.25, y: 0.0, down: false }
+    ];
+    dropTargets.forEach(dt => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.55, 0.65),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.65 })
+      );
+      mesh.position.set(dt.x, 0.28, dt.y);
+      playfieldGroup.add(mesh);
+      dt.mesh = mesh;
+    });
+
+    // 9. 旋轉星旗（Spinner）
+    const spinner = { x: -3.2, y: -4.2, r: 0.55, angVel: 0, angle: 0, cooldown: 0 };
+    const spinnerMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.45, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.6, metalness: 0.7 })
+    );
+    spinnerMesh.position.set(spinner.x, 0.55, spinner.y);
+    playfieldGroup.add(spinnerMesh);
+
+    // 10. 護盾防掉球能量柵欄（Kickback / Gravity Shield）
+    const shieldMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.28, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.0 })
+    );
+    shieldMesh.position.set(MAIN_CX, 0.2, 8.25);
+    playfieldGroup.add(shieldMesh);
+
+    // 11. 左右實體擋板（Flippers）
+    const flippers = [
+      {
+        side: 'left', px: MAIN_CX - 1.75, py: 6.8, len: 1.52,
+        restAngle: 0.46, activeAngle: -0.52, angle: 0.46, angVel: 0, pressed: false
+      },
+      {
+        side: 'right', px: MAIN_CX + 1.75, py: 6.8, len: 1.52,
+        restAngle: Math.PI - 0.46, activeAngle: Math.PI + 0.52, angle: Math.PI - 0.46, angVel: 0, pressed: false
+      }
+    ];
+
+    flippers.forEach(f => {
+      const grp = new THREE.Group();
+      grp.position.set(f.px, 0.26, f.py);
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(f.len, 0.36, 0.32),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.35, metalness: 0.5, roughness: 0.2 })
+      );
+      body.position.x = f.len / 2;
+      body.castShadow = true;
+      grp.add(body);
+      playfieldGroup.add(grp);
+      f.mesh = grp;
+    });
+
+    // 12. 碰撞星光粒子池
+    const particles = [];
+    const particleGeo = new THREE.SphereGeometry(0.09, 6, 6);
+    function spawnParticles(x, y, colorHex, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+        const m = new THREE.Mesh(particleGeo, mat);
+        m.position.set(x, 0.35, y);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 6;
+        playfieldGroup.add(m);
+        particles.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2 + Math.random() * 4, vz: Math.sin(ang) * spd, life: 0.45 });
+      }
+    }
+
+    // 13. 鋼珠管理（支援多球練習模式）
+    const balls = [];
+    const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
+    const ballMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, metalness: 0.96, roughness: 0.08
+    });
+
+    function spawnBall(inPlunger = true) {
+      const mesh = new THREE.Mesh(ballGeo, ballMat);
+      mesh.castShadow = true;
+      playfieldGroup.add(mesh);
+      const b = {
+        x: inPlunger ? 4.57 : MAIN_CX,
+        y: inPlunger ? 7.9 : -3.0,
+        vx: inPlunger ? 0 : (Math.random() - 0.5) * 4,
+        vy: 0,
+        inPlunger,
+        capturedTimer: 0,
+        mesh
+      };
+      mesh.position.set(b.x, BALL_RADIUS, b.y);
+      balls.push(b);
+      return b;
+    }
+
+    spawnBall(true);
+
+    // ============================================================================
+    // 8. 遊戲計分、任務推進、軍階晉升與 UI 更新
+    // ============================================================================
+    function showBanner(title, sub) {
+      const el = document.getElementById('event-banner');
+      document.getElementById('event-banner-title').textContent = title;
+      document.getElementById('event-banner-sub').textContent = sub;
+      el.classList.remove('hidden', 'banner-anim');
+      void el.offsetWidth;
+      el.classList.add('banner-anim');
+      gameState.dmdMessage = title;
+      gameState.dmdMessageTimer = 2.5;
+    }
+
+    function addScore(pts) {
+      const gained = Math.round(pts * gameState.multiplier);
+      gameState.score += gained;
+      if (gameState.score > gameState.highScore) gameState.highScore = gameState.score;
+
+      // 檢查軍階晉升
+      for (let i = RANKS.length - 1; i > gameState.rankIdx; i--) {
+        if (gameState.score >= RANKS[i].minScore) {
+          gameState.rankIdx = i;
+          audio.playRankUp();
+          gameState.lightShowTimer = 3.0;
+          triggerNPCCheer();
+          showBanner(`RANK UP: ${RANKS[i].name}!`, '星艦司令部授階表揚！');
+          break;
+        }
+      }
+      updateHUD();
+    }
+
+    function advanceMission(type) {
+      const m = MISSIONS[gameState.missionIdx];
+      if (m.id !== type) return;
+      gameState.missionProgress++;
+      if (gameState.missionProgress >= m.target) {
+        addScore(m.reward);
+        audio.playRankUp();
+        triggerNPCCheer();
+        gameState.lightShowTimer = 2.5;
+        showBanner('MISSION COMPLETE!', `${m.name} 獎勵 +${m.reward * gameState.multiplier}`);
+        gameState.missionIdx = (gameState.missionIdx + 1) % MISSIONS.length;
+        gameState.missionProgress = 0;
+        activateShield(12);
+      }
+      updateHUD();
+    }
+
+    function activateShield(seconds = 10) {
+      gameState.shieldActive = true;
+      gameState.shieldTimer = Math.max(gameState.shieldTimer, seconds);
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = Math.floor(gameState.score).toLocaleString();
+      document.getElementById('hud-ball').textContent = gameState.ballNum;
+      document.getElementById('hud-mult').textContent = `${gameState.multiplier}x`;
+      document.getElementById('hud-rank').textContent = RANKS[gameState.rankIdx].name;
+      document.getElementById('hud-fuel-pct').textContent = `${Math.round(gameState.fuel)}%`;
+      document.getElementById('hud-fuel-bar').style.width = `${gameState.fuel}%`;
+      const m = MISSIONS[gameState.missionIdx];
+      document.getElementById('hud-mission-name').textContent = m.name;
+      document.getElementById('hud-mission-desc').textContent = m.desc;
+      document.getElementById('hud-mission-prog').textContent = `${gameState.missionProgress}/${m.target}`;
+      const sh = document.getElementById('hud-shield');
+      sh.textContent = gameState.shieldActive ? `啟動 (${Math.ceil(gameState.shieldTimer)}s)` : '待機';
+      sh.className = gameState.shieldActive ? 'text-emerald-400 font-bold' : 'text-slate-500';
+      document.getElementById('hud-highscore').textContent = Math.floor(gameState.highScore).toLocaleString();
+    }
+    updateHUD();
+
+    // ============================================================================
+    // 9. 高精度 16-Substep 物理步進更新
+    // ============================================================================
+    let plungerCharging = false;
+    let plungerPower = 0;
+
+    function launchPlunger() {
+      if (plungerPower < 0.08) { plungerPower = 0; return; }
+      let launched = false;
+      balls.forEach(b => {
+        if (b.inPlunger && b.y > 6.5) {
+          b.vy = -(22 + plungerPower * 19);
+          b.vx = (Math.random() - 0.5) * 0.4;
+          launched = true;
+        }
+      });
+      if (launched) {
+        audio.playPlungerLaunch(plungerPower);
+        gameState.dmdMessage = 'LAUNCHED! GOOD LUCK!';
+        gameState.dmdMessageTimer = 2.0;
+      }
+      plungerPower = 0;
+      document.getElementById('plunger-power-bar').style.width = '0%';
+    }
+
+    function nudgeTable() {
+      if (gameState.tilted || gameState.gameOver) return;
+      audio.unlock();
+      const now = performance.now();
+      if (now - gameState.lastNudgeTime < 4000) {
+        gameState.nudgeCount++;
+      } else {
+        gameState.nudgeCount = 1;
+      }
+      gameState.lastNudgeTime = now;
+
+      if (gameState.nudgeCount >= 3) {
+        gameState.tilted = true;
+        audio.playTilt();
+        document.getElementById('tilt-overlay').classList.remove('hidden');
+        flippers.forEach(f => f.pressed = false);
+        return;
+      }
+
+      balls.forEach(b => {
+        if (!b.inPlunger) {
+          b.vx += (Math.random() - 0.5) * 6.5;
+          b.vy -= 3.2;
+        }
+      });
+      audio.playFlipper();
+      camera.position.x += (Math.random() - 0.5) * 0.35;
+    }
+
+    function resetGame() {
+      audio.unlock();
+      // 清除現有球
+      balls.forEach(b => playfieldGroup.remove(b.mesh));
+      balls.length = 0;
+
+      gameState.score = 0;
+      gameState.ballNum = 1;
+      gameState.multiplier = 1;
+      gameState.fuel = 100;
+      gameState.rankIdx = 0;
+      gameState.missionIdx = 0;
+      gameState.missionProgress = 0;
+      gameState.tilted = false;
+      gameState.nudgeCount = 0;
+      gameState.gameOver = false;
+      document.getElementById('tilt-overlay').classList.add('hidden');
+
+      bumpers.forEach(b => { b.level = 0; b.capMat.color.setHex(bumperColors[0]); b.capMat.emissive.setHex(bumperColors[0]); });
+      dropTargets.forEach(dt => { dt.down = false; dt.mesh.position.y = 0.28; });
+      rollovers.forEach(ro => { ro.lit = false; });
+
+      spawnBall(true);
+      activateShield(8);
+      audio.playStartup();
+      showBanner('NEW MISSION STARTED!', '長按空白鍵或發射鈕發射鋼珠');
+      updateHUD();
+    }
+
+    function stepPhysics(dt) {
+      const substeps = 16;
+      const sdt = Math.min(dt, 0.033) / substeps;
+      const GRAVITY = 24.5;
+
+      // 蓄力條更新
+      if (plungerCharging) {
+        plungerPower = Math.min(1, plungerPower + dt * 1.15);
+        document.getElementById('plunger-power-bar').style.width = `${Math.round(plungerPower * 100)}%`;
+      }
+      plungerRod.position.z = 9.4 + plungerPower * 1.35;
+
+      // 機身實體按鈕動畫
+      physBtnL.position.x = flippers[0].pressed ? -5.38 : -5.48;
+      physBtnR.position.x = flippers[1].pressed ? 5.38 : 5.48;
+
+      for (let s = 0; s < substeps; s++) {
+        // 更新擋板角度與角速度
+        flippers.forEach(f => {
+          const target = (f.pressed && !gameState.tilted) ? f.activeAngle : f.restAngle;
+          const prev = f.angle;
+          const speed = 22.0;
+          const diff = target - f.angle;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), speed * sdt);
+          f.angle += step;
+          f.angVel = (f.angle - prev) / sdt;
+        });
+
+        // 更新每顆鋼珠
+        for (let bi = balls.length - 1; bi >= 0; bi--) {
+          const b = balls[bi];
+          if (b.capturedTimer > 0) {
+            b.capturedTimer -= sdt;
+            if (b.capturedTimer <= 0) {
+              // 從蟲洞高速彈射
+              const ang = Math.PI * 0.65 + (Math.random() - 0.5) * 0.5;
+              b.vx = Math.cos(ang) * 18;
+              b.vy = Math.sin(ang) * 18;
+              spawnParticles(b.x, b.y, 0xc084fc, 16);
+              audio.playSlingshot();
+            }
+            continue;
+          }
+
+          b.vy += GRAVITY * sdt;
+          // 輕微空氣阻力
+          b.vx *= (1 - 0.08 * sdt);
+          b.vy *= (1 - 0.08 * sdt);
+
+          // 限速避免數值爆炸
+          const spd = Math.hypot(b.vx, b.vy);
+          if (spd > 42) {
+            b.vx = (b.vx / spd) * 42;
+            b.vy = (b.vy / spd) * 42;
+          }
+
+          b.x += b.vx * sdt;
+          b.y += b.vy * sdt;
+
+          // 判斷是否已離開右方發射道
+          if (b.inPlunger && b.x < 3.95 && b.y < -5.2) {
+            b.inPlunger = false;
+          }
+
+          // 單向閘門（防止主場地鋼珠回流進發射道）
+          if (!b.inPlunger && b.y < -5.2 && b.x > 4.05 - BALL_RADIUS && b.vx > 0) {
+            b.x = 4.05 - BALL_RADIUS;
+            b.vx = -Math.abs(b.vx) * 0.6;
+          }
+
+          // 1. 靜態牆壁與彈射器碰撞
+          for (let wi = 0; wi < wallSegments.length; wi++) {
+            const w = wallSegments[wi];
+            const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
+            const lenSq = dx * dx + dy * dy;
+            let t = ((b.x - w.x1) * dx + (b.y - w.y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const cx = w.x1 + t * dx, cy = w.y1 + t * dy;
+            const distX = b.x - cx, distY = b.y - cy;
+            const dist = Math.hypot(distX, distY);
+            if (dist < BALL_RADIUS && dist > 0.0001) {
+              const nx = distX / dist, ny = distY / dist;
+              b.x = cx + nx * BALL_RADIUS;
+              b.y = cy + ny * BALL_RADIUS;
+              const vn = b.vx * nx + b.vy * ny;
+              if (vn < 0) {
+                const rest = w.restitution;
+                b.vx -= (1 + rest) * vn * nx;
+                b.vy -= (1 + rest) * vn * ny;
+                if (w.isSlingshot) {
+                  b.vx += nx * 9.5;
+                  b.vy += ny * 9.5;
+                  gameState.stats.slingshotHits++;
+                  addScore(250);
+                  audio.playSlingshot();
+                  spawnParticles(cx, cy, 0x38bdf8, 8);
+                  slingshotMeshes.forEach(sm => sm.flashTimer = 0.18);
+                }
+              }
+            }
+          }
+
+          // 2. 動態擋板碰撞（含角速度衝量傳遞）
+          for (let fi = 0; fi < flippers.length; fi++) {
+            const f = flippers[fi];
+            const x1 = f.px, y1 = f.py;
+            const x2 = x1 + Math.cos(f.angle) * f.len;
+            const y2 = y1 + Math.sin(f.angle) * f.len;
+            const dx = x2 - x1, dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            let t = ((b.x - x1) * dx + (b.y - y1) * dy) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const cx = x1 + t * dx, cy = y1 + t * dy;
+            const distX = b.x - cx, distY = b.y - cy;
+            const dist = Math.hypot(distX, distY);
+            const flipR = BALL_RADIUS + 0.15;
+            if (dist < flipR && dist > 0.0001) {
+              const nx = distX / dist, ny = distY / dist;
+              b.x = cx + nx * flipR;
+              b.y = cy + ny * flipR;
+              // 接觸點速度來自擋板旋轉
+              const rx = cx - x1, ry = cy - y1;
+              const vfx = -f.angVel * ry;
+              const vfy = f.angVel * rx;
+              const rvx = b.vx - vfx, rvy = b.vy - vfy;
+              const vn = rvx * nx + rvy * ny;
+              if (vn < 0) {
+                const boost = Math.abs(f.angVel) > 1 ? 1.15 : 0.45;
+                b.vx -= (1 + boost) * vn * nx;
+                b.vy -= (1 + boost) * vn * ny;
+              }
+            }
+          }
+
+          // 3. 緩衝蘑菇碰撞
+          for (let i = 0; i < bumpers.length; i++) {
+            const bm = bumpers[i];
+            const dx = b.x - bm.x, dy = b.y - bm.y;
+            const dist = Math.hypot(dx, dy);
+            const minD = BALL_RADIUS + bm.r;
+            if (dist < minD && dist > 0.0001) {
+              const nx = dx / dist, ny = dy / dist;
+              b.x = bm.x + nx * minD;
+              b.y = bm.y + ny * minD;
+              const kick = 15.5;
+              b.vx = nx * kick;
+              b.vy = ny * kick;
+              bm.pop = 1.0;
+              gameState.stats.bumperHits++;
+              gameState.stats.coilTemp = Math.min(82, gameState.stats.coilTemp + 0.35);
+              if (gameState.stats.bumperHits % 5 === 0 && bm.level < 3) {
+                bm.level++;
+                bm.capMat.color.setHex(bumperColors[bm.level]);
+                bm.capMat.emissive.setHex(bumperColors[bm.level]);
+              }
+              addScore(500 * (bm.level + 1));
+              advanceMission('target');
+              audio.playBumper(bm.level);
+              spawnParticles(bm.x, bm.y, bumperColors[bm.level], 12);
+            }
+          }
+
+          // 4. 蟲洞感測
+          if (wormhole.cooldown <= 0) {
+            const wd = Math.hypot(b.x - wormhole.x, b.y - wormhole.y);
+            if (wd < wormhole.r * 0.8) {
+              b.x = wormhole.x; b.y = wormhole.y;
+              b.vx = 0; b.vy = 0;
+              b.capturedTimer = 0.65;
+              wormhole.cooldown = 1.8;
+              gameState.stats.wormholeWarps++;
+              addScore(2500);
+              advanceMission('wormhole');
+              audio.playWormhole();
+              showBanner('HYPERSPACE WARP!', '超空間蟲洞躍遷 +2,500');
+            }
+          }
+
+          // 5. 頂部滾過燈與燃料通道
+          for (let i = 0; i < rollovers.length; i++) {
+            const ro = rollovers[i];
+            if (ro.cooldown <= 0 && Math.hypot(b.x - ro.x, b.y - ro.y) < 0.55) {
+              ro.cooldown = 0.8;
+              ro.lit = true;
+              audio.playRollover(i);
+              addScore(350);
+              if (ro.type === 'fuel') {
+                gameState.fuel = Math.min(100, gameState.fuel + 35);
+                advanceMission('fuel');
+              } else {
+                advanceMission('launch');
+                // 檢查頂部三燈全亮升級倍率
+                const topThree = rollovers.slice(0, 3);
+                if (topThree.every(r => r.lit)) {
+                  const mults = [1, 2, 3, 5, 10];
+                  const nextIdx = Math.min(mults.length - 1, mults.indexOf(gameState.multiplier) + 1);
+                  gameState.multiplier = mults[nextIdx];
+                  topThree.forEach(r => r.lit = false);
+                  showBanner(`BONUS ${gameState.multiplier}X!`, '分數倍率全面升級！');
+                  audio.playRankUp();
+                }
+              }
+              updateHUD();
+            }
+          }
+
+          // 6. 立體落靶碰撞
+          for (let i = 0; i < dropTargets.length; i++) {
+            const dtObj = dropTargets[i];
+            if (!dtObj.down && Math.abs(b.x - dtObj.x) < 0.42 && Math.abs(b.y - dtObj.y) < 0.5) {
+              dtObj.down = true;
+              dtObj.mesh.position.y = -0.22;
+              b.vx = Math.abs(b.vx) + 4.5;
+              addScore(1000);
+              advanceMission('alien');
+              audio.playDropTarget();
+              spawnParticles(dtObj.x, dtObj.y, 0xf43f5e, 10);
+              if (dropTargets.every(t => t.down)) {
+                addScore(3500);
+                activateShield(12);
+                showBanner('TARGETS CLEARED!', '護盾已啟動 +3,500');
+                setTimeout(() => {
+                  dropTargets.forEach(t => { t.down = false; t.mesh.position.y = 0.28; });
+                }, 1200);
+              }
+            }
+          }
+
+          // 7. 旋轉星旗感測
+          if (spinner.cooldown <= 0 && Math.hypot(b.x - spinner.x, b.y - spinner.y) < spinner.r) {
+            spinner.cooldown = 0.35;
+            spinner.angVel = Math.max(spinner.angVel, 12 + Math.hypot(b.vx, b.vy) * 1.4);
+            advanceMission('launch');
+          }
+
+          // 8. 護盾防掉球
+          if (gameState.shieldActive && b.y > 7.95 && b.x < 3.9 && b.vy > 0) {
+            b.y = 7.95;
+            b.vy = -19.5;
+            b.vx = (Math.random() - 0.5) * 6;
+            audio.playSlingshot();
+            spawnParticles(b.x, b.y, 0x10b981, 14);
+            showBanner('GRAVITY SHIELD SAVED!', '能量護盾成功救回鋼珠！');
+          }
+
+          // 9. 掉球底洞判定
+          if (b.y > 8.65 && b.x < 3.95) {
+            playfieldGroup.remove(b.mesh);
+            balls.splice(bi, 1);
+            if (balls.length === 0) {
+              handleBallDrain();
+            }
+          }
+        }
+      }
+
+      // 同步 3D 網格座標與冷卻
+      if (wormhole.cooldown > 0) wormhole.cooldown -= dt;
+      if (spinner.cooldown > 0) spinner.cooldown -= dt;
+      rollovers.forEach(ro => {
+        if (ro.cooldown > 0) ro.cooldown -= dt;
+        const onCol = ro.type === 'fuel' ? 0x10b981 : 0x38bdf8;
+        const offCol = ro.type === 'fuel' ? 0x064e3b : 0x1e3a8a;
+        ro.mat.color.setHex(ro.lit ? onCol : offCol);
+      });
+
+      flippers.forEach(f => { f.mesh.rotation.y = -f.angle; });
+
+      let maxSpd = 0;
+      balls.forEach(b => {
+        b.mesh.position.set(b.x, BALL_RADIUS, b.y);
+        maxSpd = Math.max(maxSpd, Math.hypot(b.vx, b.vy));
+      });
+      gameState.stats.ballSpeed = maxSpd;
+    }
+
+    function handleBallDrain() {
+      audio.playDrain();
+      triggerNPCSigh();
+      gameState.tilted = false;
+      gameState.nudgeCount = 0;
+      document.getElementById('tilt-overlay').classList.add('hidden');
+
+      if (gameState.ballNum < gameState.maxBalls) {
+        gameState.ballNum++;
+        gameState.multiplier = 1;
+        gameState.fuel = 100;
+        spawnBall(true);
+        activateShield(6);
+        showBanner(`BALL ${gameState.ballNum} READY`, '準備發射下一顆鋼珠');
+      } else {
+        gameState.gameOver = true;
+        saveScoreToLeaderboard(gameState.score);
+        showBanner('GAME OVER', `最終得分 ${Math.floor(gameState.score).toLocaleString()} — 點擊「新局」再戰！`);
+      }
+      updateHUD();
+    }
+
+    // ============================================================================
+    // 10. 鏡頭平滑切換系統
+    // ============================================================================
+    const CAMERA_PRESETS = {
+      overview: { pos: new THREE.Vector3(14.5, 13.5, 18.5), target: new THREE.Vector3(0, 4.5, -2.5) },
+      classic:  { pos: new THREE.Vector3(0, 17.5, 16.5), target: new THREE.Vector3(0, 3.8, 1.5) },
+      plunger:  { pos: new THREE.Vector3(8.5, 8.2, 12.2), target: new THREE.Vector3(4.5, 3.5, 6.2) },
+      back:     { pos: new THREE.Vector3(-12.5, 9.5, -1.5), target: new THREE.Vector3(-4.5, 5.2, -13.5) }
+    };
+
+    let currentCamMode = 'classic';
+    let camTransition = null;
+
+    function switchCamera(mode) {
+      currentCamMode = mode;
+      document.querySelectorAll('[data-cam]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cam === mode);
+      });
+      if (mode === 'follow') {
+        camTransition = null;
+        return;
+      }
+      const preset = CAMERA_PRESETS[mode];
+      if (!preset) return;
+      camTransition = {
+        startPos: camera.position.clone(),
+        endPos: preset.pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: preset.target.clone(),
+        t: 0
+      };
+    }
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => switchCamera(btn.dataset.cam));
+    });
+
+    // ============================================================================
+    // 11. 角色點擊互動（Raycaster）與對話系統
+    // ============================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      audio.unlock();
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 8) return; // 拖曳視角時不觸發點擊
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects);
+      if (hits.length > 0) {
+        const data = hits[0].object.userData;
+        if (data.interactType === 'npc') openNPCModal(data.npcId);
+        if (data.interactType === 'coinDoor') {
+          resetGame();
+          showBanner('COIN INSERTED!', '已投幣開啟全新局數！');
+        }
+      }
+    });
+
+    function openNPCModal(npcId) {
+      const modal = document.getElementById('npc-modal');
+      const avatar = document.getElementById('npc-avatar');
+      const nameEl = document.getElementById('npc-name');
+      const roleEl = document.getElementById('npc-role');
+      const dlgEl = document.getElementById('npc-dialogue');
+      const actEl = document.getElementById('npc-actions');
+      actEl.innerHTML = '';
+
+      const addBtn = (label, cls, fn) => {
+        const b = document.createElement('button');
+        b.className = `px-3 py-1.5 rounded-xl text-xs font-bold transition ${cls}`;
+        b.textContent = label;
+        b.onclick = () => { fn(); modal.classList.add('hidden'); };
+        actEl.appendChild(b);
+      };
+
+      if (npcId === 'kai') {
+        avatar.textContent = '🕶️';
+        nameEl.textContent = '阿凱 — 資深彈珠台達人';
+        roleEl.textContent = 'Space Cadet 紀錄保持人';
+        dlgEl.textContent = '「嘿！想衝上艦隊上將嗎？記住：頂部三個通道全亮可以倍增分數，進蟲洞更是賺分捷徑！要不要試試雙球狂熱練習模式？」';
+        addBtn(gameState.multiballPractice ? '關閉雙球練習' : '⚡ 開啟雙球狂熱練習', 'bg-sky-500 text-slate-950 hover:bg-sky-400', () => {
+          gameState.multiballPractice = !gameState.multiballPractice;
+          if (gameState.multiballPractice && balls.length < 2) {
+            spawnBall(false);
+            showBanner('MULTIBALL ACTIVE!', '雙球狂熱模式啟動！');
+            audio.playRankUp();
+          }
+        });
+        addBtn('🎯 聽取高分秘訣', 'bg-slate-800 text-sky-300 border border-sky-500/40', () => {
+          showBanner('PRO TIP', '擊倒左側三座落靶可立即開啟能量護盾！');
+        });
+      } else if (npcId === 'linda') {
+        avatar.textContent = '🔧';
+        nameEl.textContent = '琳達 — 星艦機台技師';
+        roleEl.textContent = '硬體維護與物理遙測工程師';
+        dlgEl.textContent = `「目前電磁線圈溫度 ${gameState.stats.coilTemp.toFixed(1)}°C，傾斜角 6.5° 運作完美！需要我幫你跑一次全機燈光診斷秀，或是補滿燃料並啟動防護盾嗎？」`;
+        addBtn('✨ 全機燈光診斷秀', 'bg-emerald-500 text-slate-950 hover:bg-emerald-400', () => {
+          gameState.lightShowTimer = 4.0;
+          audio.playRankUp();
+          showBanner('DIAGNOSTIC LIGHT SHOW', '全機 LED 與雷達測試中...');
+        });
+        addBtn('🛡️ 補滿燃料 + 啟動護盾', 'bg-sky-500 text-slate-950 hover:bg-sky-400', () => {
+          gameState.fuel = 100;
+          activateShield(15);
+          audio.playRollover(3);
+          showBanner('SYSTEM RECHARGED!', '燃料 100% 且能量護盾已啟動 15 秒');
+        });
+      } else if (npcId === 'wang') {
+        avatar.textContent = '🪙';
+        nameEl.textContent = '老王 — 復古街機店長';
+        roleEl.textContent = '1995 經典 Windows 街機廳長';
+        dlgEl.textContent = '「哈哈，這台 Space Cadet 可是我們店裡的鎮店之寶！當年大家在 Windows XP 都要偷玩好幾局呢。來，這枚代幣算我請你的！」';
+        addBtn('🪙 免費投幣開新局', 'bg-amber-500 text-slate-950 hover:bg-amber-400', () => resetGame());
+        addBtn('💡 切換場館燈光氛圍', 'bg-indigo-500 text-white hover:bg-indigo-400', () => cycleLightMode());
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    document.getElementById('npc-close').addEventListener('click', () => {
+      document.getElementById('npc-modal').classList.add('hidden');
+    });
+
+    // ============================================================================
+    // 12. 鍵盤、觸控按鈕與 HUD 事件綁定
+    // ============================================================================
+    function setFlipper(side, pressed) {
+      audio.unlock();
+      const f = flippers[side === 'left' ? 0 : 1];
+      if (pressed && !f.pressed && !gameState.tilted) {
+        audio.playFlipper();
+      }
+      f.pressed = pressed;
+      const btn = document.getElementById(side === 'left' ? 'btn-left-flipper' : 'btn-right-flipper');
+      btn.classList.toggle('active', pressed);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' || k === 'a' || e.key === 'ArrowLeft') setFlipper('left', true);
+      if (k === '/' || k === 'd' || e.key === 'ArrowRight') setFlipper('right', true);
+      if (e.code === 'Space' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        audio.unlock();
+        plungerCharging = true;
+        document.getElementById('btn-launch').classList.add('active');
+      }
+      if (e.key === 'Shift' || k === 'x') nudgeTable();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'z' || k === 'a' || e.key === 'ArrowLeft') setFlipper('left', false);
+      if (k === '/' || k === 'd' || e.key === 'ArrowRight') setFlipper('right', false);
+      if (e.code === 'Space' || e.key === 'ArrowDown') {
+        plungerCharging = false;
+        document.getElementById('btn-launch').classList.remove('active');
+        launchPlunger();
+      }
+    });
+
+    // 底部觸控按鈕（避免觸發 OrbitControls）
+    const bindHoldBtn = (id, onDown, onUp) => {
+      const el = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); e.stopPropagation(); onDown(); };
+      const end = (e) => { e.preventDefault(); e.stopPropagation(); onUp(); };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointerleave', end);
+      el.addEventListener('pointercancel', end);
+    };
+
+    bindHoldBtn('btn-left-flipper', () => setFlipper('left', true), () => setFlipper('left', false));
+    bindHoldBtn('btn-right-flipper', () => setFlipper('right', true), () => setFlipper('right', false));
+    bindHoldBtn('btn-launch', () => {
+      audio.unlock();
+      plungerCharging = true;
+      document.getElementById('btn-launch').classList.add('active');
+    }, () => {
+      if (plungerCharging) {
+        plungerCharging = false;
+        document.getElementById('btn-launch').classList.remove('active');
+        launchPlunger();
+      }
+    });
+
+    document.getElementById('btn-nudge').addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      nudgeTable();
+    });
+
+    // HUD 按鈕
+    document.getElementById('btn-toggle-hud').addEventListener('click', (e) => {
+      const det = document.getElementById('hud-details');
+      const hidden = det.classList.toggle('hidden');
+      e.target.textContent = hidden ? '展開' : '收合';
+    });
+
+    document.getElementById('btn-audio').addEventListener('click', () => {
+      audio.enabled = !audio.enabled;
+      const btn = document.getElementById('btn-audio');
+      btn.innerHTML = audio.enabled ? '<span>🔊</span><span class="hidden sm:inline">音效開</span>' : '<span>🔇</span><span class="hidden sm:inline">靜音</span>';
+    });
+
+    document.getElementById('btn-bgm').addEventListener('click', () => {
+      const on = audio.toggleBGM();
+      const btn = document.getElementById('btn-bgm');
+      btn.innerHTML = on ? '<span>🎵</span><span class="hidden sm:inline">BGM 開</span>' : '<span>🎵</span><span class="hidden sm:inline">BGM 關</span>';
+      btn.classList.toggle('text-emerald-300', on);
+    });
+
+    function cycleLightMode() {
+      gameState.lightMode = (gameState.lightMode + 1) % 3;
+      const names = ['💡 霓虹', '☀️ 展廳', '🚨 紅警'];
+      document.getElementById('btn-light-mode').textContent = names[gameState.lightMode];
+      if (gameState.lightMode === 0) {
+        ambientLight.intensity = 0.75;
+        mainSpot.intensity = 1.8;
+        redAlertLight.intensity = 0;
+        scene.background.setHex(0x050916);
+      } else if (gameState.lightMode === 1) {
+        ambientLight.intensity = 1.55;
+        mainSpot.intensity = 2.4;
+        redAlertLight.intensity = 0;
+        scene.background.setHex(0x131d36);
+      } else {
+        ambientLight.intensity = 0.45;
+        mainSpot.intensity = 1.2;
+        redAlertLight.intensity = 2.2;
+        scene.background.setHex(0x18040a);
+      }
+    }
+    document.getElementById('btn-light-mode').addEventListener('click', cycleLightMode);
+    document.getElementById('btn-coin-restart').addEventListener('click', resetGame);
+
+    // 說明與排行榜彈窗
+    const helpModal = document.getElementById('help-modal');
+    document.getElementById('btn-help').addEventListener('click', () => {
+      const lb = document.getElementById('help-leaderboard');
+      lb.innerHTML = gameState.leaderboard.map((e, i) =>
+        `<div class="flex justify-between"><span>#${i + 1} ${e.name}</span><span class="text-amber-300">${e.score.toLocaleString()}</span></div>`
+      ).join('');
+      helpModal.classList.remove('hidden');
+    });
+    document.getElementById('help-close').addEventListener('click', () => helpModal.classList.add('hidden'));
+    document.getElementById('help-ok').addEventListener('click', () => helpModal.classList.add('hidden'));
+
+    // 視窗縮放自適應
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ============================================================================
+    // 13. 主動畫迴圈（物理、場景運轉、角色動作、動態 Canvas 顯示器）
+    // ============================================================================
+    const clock = new THREE.Clock();
+    let uiTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // 1. 物理步進
+      stepPhysics(dt);
+
+      // 2. 燃料緩慢消耗與護盾倒數
+      if (!gameState.gameOver && balls.some(b => !b.inPlunger)) {
+        gameState.fuel = Math.max(0, gameState.fuel - dt * 1.15);
+      }
+      if (gameState.shieldActive) {
+        gameState.shieldTimer -= dt;
+        shieldMesh.material.opacity = 0.55 + Math.sin(elapsed * 12) * 0.25;
+        if (gameState.shieldTimer <= 0) {
+          gameState.shieldActive = false;
+          shieldMesh.material.opacity = 0;
+        }
+      }
+      if (gameState.dmdMessageTimer > 0) gameState.dmdMessageTimer -= dt;
+      if (gameState.stats.coilTemp > 36.5) gameState.stats.coilTemp -= dt * 0.4;
+
+      // 3. 機關視覺動畫（蘑菇彈跳、蟲洞旋轉、旋轉星旗、彈射器閃光、粒子）
+      bumpers.forEach(b => {
+        if (b.pop > 0) {
+          b.pop = Math.max(0, b.pop - dt * 6);
+          const s = 1 + b.pop * 0.25;
+          b.mesh.scale.set(s, 1 + b.pop * 0.4, s);
+        }
+      });
+      whRing.rotation.z = elapsed * 2.8;
+
+      if (spinner.angVel > 0.1) {
+        const prevRev = Math.floor(spinner.angle / Math.PI);
+        spinner.angle += spinner.angVel * dt;
+        spinner.angVel *= Math.pow(0.28, dt);
+        spinnerMesh.rotation.x = spinner.angle;
+        gameState.stats.spinnerRPM = (spinner.angVel / (Math.PI * 2)) * 60;
+        if (Math.floor(spinner.angle / Math.PI) > prevRev) {
+          gameState.stats.spinnerSpins++;
+          addScore(150);
+          audio.playSpinner();
+        }
+      } else {
+        gameState.stats.spinnerRPM = 0;
+      }
+
+      slingshotMeshes.forEach(sm => {
+        if (sm.flashTimer > 0) {
+          sm.flashTimer -= dt;
+          sm.mesh.material.emissiveIntensity = 2.2;
+        } else {
+          sm.mesh.material.emissiveIntensity = 0.5;
+        }
+      });
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          playfieldGroup.remove(p.mesh);
+          particles.splice(i, 1);
+        } else {
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.vy -= 12 * dt;
+          p.mesh.material.opacity = p.life / 0.45;
+        }
+      }
+
+      // 4. 場景運轉物件動畫（全像星球儀、風扇、音波柱、警示雷達）
+      if (animatedProps.planet) {
+        animatedProps.planet.rotation.y = elapsed * 0.55;
+        animatedProps.ring.rotation.z = elapsed * 0.35;
+        animatedProps.moonPivot.rotation.y = elapsed * 1.1;
+      }
+      animatedProps.fans.forEach(f => f.rotation.z -= dt * 8.5);
+      animatedProps.eqBars.forEach((bar, i) => {
+        audio.eqLevels[i] = Math.max(0.15, audio.eqLevels[i] - dt * 1.8);
+        const h = 0.6 + audio.eqLevels[i] * 4.2 + Math.sin(elapsed * 5 + i) * 0.25;
+        bar.scale.y = h;
+        bar.position.y = 0.8 + h * 0.5;
+      });
+      if (animatedProps.radarBeacon) {
+        const speed = gameState.lightShowTimer > 0 ? 9.0 : 2.2;
+        animatedProps.radarBeacon.rotation.y += dt * speed;
+      }
+      if (gameState.lightShowTimer > 0) {
+        gameState.lightShowTimer -= dt;
+        cyanLight.intensity = 1.6 + Math.sin(elapsed * 18) * 1.0;
+        magentaLight.intensity = 1.6 + Math.cos(elapsed * 18) * 1.0;
+      }
+      if (gameState.lightMode === 2) {
+        redAlertLight.intensity = 1.4 + Math.sin(elapsed * 6) * 1.1;
+      }
+
+      // 5. 3 位人物待機與即時反應動畫
+      npcs.forEach((n, idx) => {
+        n.torsoGroup.position.y = 2.1 + Math.sin(elapsed * 2.2 + idx) * 0.04;
+        n.marker.rotation.y = elapsed * 2;
+        n.marker.position.y = 4.9 + Math.sin(elapsed * 3 + idx) * 0.12;
+        if (n.cheerTimer > 0) {
+          n.cheerTimer -= dt;
+          n.armL.rotation.z = -2.4 + Math.sin(elapsed * 16) * 0.35;
+          n.armR.rotation.z = 2.4 - Math.sin(elapsed * 16) * 0.35;
+        } else if (n.sighTimer > 0) {
+          n.sighTimer -= dt;
+          n.armL.rotation.z = -1.2;
+          n.armR.rotation.z = 1.2;
+        } else {
+          n.armL.rotation.z = THREE.MathUtils.lerp(n.armL.rotation.z, -0.1, dt * 6);
+          n.armR.rotation.z = THREE.MathUtils.lerp(n.armR.rotation.z, 0.1, dt * 6);
+        }
+      });
+
+      // 6. 鏡頭平滑過渡與鋼珠追蹤
+      if (camTransition) {
+        camTransition.t = Math.min(1, camTransition.t + dt * 1.8);
+        const ease = 1 - Math.pow(1 - camTransition.t, 3);
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, ease);
+        controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, ease);
+        if (camTransition.t >= 1) camTransition = null;
+      } else if (currentCamMode === 'follow' && balls.length > 0) {
+        const b = balls[0];
+        const worldPos = new THREE.Vector3();
+        b.mesh.getWorldPosition(worldPos);
+        controls.target.lerp(worldPos, dt * 4.5);
+        camera.position.lerp(new THREE.Vector3(worldPos.x * 0.6, worldPos.y + 8.5, worldPos.z + 9.5), dt * 3.0);
+      }
+
+      controls.update();
+
+      // 7. 節流更新 Canvas 3D 顯示器（約 15 FPS，兼顧效能與流暢度）
+      uiTimer += dt;
+      if (uiTimer > 0.065) {
+        uiTimer = 0;
+        updateDMDTexture(elapsed);
+        updateWallScreen(elapsed);
+        updateTechDashboard(plungerPower);
+        updateHUD();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // 確保在 window.onload 後啟動主迴圈
+    window.onload = function () {
+      animate();
+    };
+  </script>
+
+  <!-- RWD：直向裝置提示（可關閉） -->
+  <script>
+    (function () {
+      var hint = document.getElementById('orientation-hint');
+      var closeBtn = document.getElementById('orientation-hint-close');
+      if (!hint) return;
+      if (!sessionStorage.getItem('sc3d-orientation-dismissed')) hint.classList.add('enabled');
+      closeBtn && closeBtn.addEventListener('click', function () {
+        hint.classList.remove('enabled');
+        sessionStorage.setItem('sc3d-orientation-dismissed', '1');
+      });
+    })();
+  </script>
+
+  <!-- PWA：Service Worker 註冊 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

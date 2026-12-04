@@ -1,0 +1,38 @@
+{
+  "name": "3D 太空軍校生彈珠台 合集 | Space Cadet Pinball Arcade",
+  "short_name": "太空彈珠台合集",
+  "description": "四款以 Three.js 打造的 3D 太空軍校生彈珠台，支援桌機與行動裝置，可安裝為 PWA 離線遊玩。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "icons/site-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/site-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/site-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/site-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

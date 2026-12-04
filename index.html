@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>3D 太空軍校生彈珠台 合集 | Space Cadet Pinball Arcade</title>
+  <meta name="description" content="四款以 Three.js 打造的 3D 太空軍校生彈珠台（Space Cadet Pinball），支援桌機與行動裝置，可安裝為 PWA 離線遊玩。" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="color-scheme" content="dark" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/site-192.png" />
+  <link rel="apple-touch-icon" href="icons/site-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="太空彈珠台合集" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(ellipse at 50% -10%, #0b1230 0%, #030712 55%, #020409 100%);
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      color: #e2e8f0;
+    }
+    @supports (min-height: 100dvh) { body { min-height: 100dvh; } }
+
+    .font-tech { font-family: 'Orbitron', 'Share Tech Mono', monospace; }
+
+    .stars {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1.5px 1.5px at 60% 70%, rgba(186,230,253,0.7), transparent),
+        radial-gradient(1px 1px at 30% 80%, rgba(255,255,255,0.6), transparent),
+        radial-gradient(1px 1px at 90% 60%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1.5px 1.5px at 45% 35%, rgba(255,255,255,0.65), transparent);
+      background-size: 100% 100%;
+    }
+
+    .neon-text-cyan { color: #38bdf8; text-shadow: 0 0 8px rgba(56,189,248,0.8), 0 0 18px rgba(56,189,248,0.4); }
+    .neon-text-amber { color: #fbbf24; text-shadow: 0 0 8px rgba(251,191,36,0.85), 0 0 18px rgba(245,158,11,0.45); }
+
+    .glass-panel {
+      background: rgba(8, 15, 34, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 0 12px rgba(56,189,248,0.1);
+    }
+
+    .game-card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-radius: 1.25rem; padding: 1.25rem;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      text-decoration: none; color: inherit; min-height: 220px;
+    }
+    .game-card:hover, .game-card:focus-visible {
+      transform: translateY(-4px);
+      border-color: rgba(56,189,248,0.75);
+      box-shadow: 0 14px 40px rgba(0,0,0,0.55), 0 0 24px rgba(56,189,248,0.25);
+    }
+    .game-card:active { transform: translateY(-1px) scale(0.99); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      font-size: 0.65rem; padding: 0.15rem 0.55rem; border-radius: 999px;
+      background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+      color: #7dd3fc; white-space: nowrap;
+    }
+
+    .grid-games {
+      display: grid; gap: 1rem;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+    @media (min-width: 560px) {
+      .grid-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .grid-games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    }
+
+    .wrap { max-width: 980px; margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem); position: relative; z-index: 1; }
+
+    footer a { color: #7dd3fc; }
+  </style>
+</head>
+<body class="text-slate-100">
+  <div class="stars"></div>
+
+  <div class="wrap">
+    <header class="text-center mb-8 sm:mb-10">
+      <div class="inline-flex items-center gap-2 mb-3">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400" style="animation: pulse 2s infinite;"></span>
+        <span class="font-tech text-xs tracking-widest text-sky-300">ARCADE COLLECTION</span>
+      </div>
+      <h1 class="font-tech text-2xl sm:text-4xl font-black neon-text-cyan tracking-wide">
+        3D 太空軍校生彈珠台 合集
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-slate-300">
+        Space Cadet Pinball Arcade — 四款以 Three.js 打造的沉浸式 3D 彈珠台，可安裝為 App 離線遊玩
+      </p>
+    </header>
+
+    <main class="grid-games" role="list">
+      <a class="game-card glass-panel" href="web1/index.html" role="listitem">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="badge">🚀 版本 1</span>
+            <span class="badge">經典指揮廳</span>
+          </div>
+          <h2 class="font-tech text-lg font-bold mt-3 neon-text-amber">Space Cadet 指揮廳</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+            經典太空彈珠台，具備任務系統、軍階晉升、多視角鏡頭切換與角色互動對話。
+          </p>
+        </div>
+        <div class="mt-4 text-xs font-bold text-sky-300 flex items-center gap-1">
+          進入遊戲 <span aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a class="game-card glass-panel" href="web2/index.html" role="listitem">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="badge">🚀 版本 2</span>
+            <span class="badge">3D Pinball</span>
+          </div>
+          <h2 class="font-tech text-lg font-bold mt-3 neon-text-amber">Space Cadet 3D Pinball</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+            藍銀金屬質感面板、GSAP 動畫過場與完整 HUD 介面的太空軍校生彈珠台。
+          </p>
+        </div>
+        <div class="mt-4 text-xs font-bold text-sky-300 flex items-center gap-1">
+          進入遊戲 <span aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a class="game-card glass-panel" href="web3/index.html" role="listitem">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="badge">🚀 版本 3</span>
+            <span class="badge">星際艦橋</span>
+          </div>
+          <h2 class="font-tech text-lg font-bold mt-3 neon-text-amber">星際指揮艦橋</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+            以霓虹艦橋風格呈現的彈珠台，具備角色對話彈窗與可折疊 HUD 列。
+          </p>
+        </div>
+        <div class="mt-4 text-xs font-bold text-sky-300 flex items-center gap-1">
+          進入遊戲 <span aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a class="game-card glass-panel" href="web4/index.html" role="listitem">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="badge">🚀 版本 4</span>
+            <span class="badge">指揮廳 變體</span>
+          </div>
+          <h2 class="font-tech text-lg font-bold mt-3 neon-text-amber">Space Cadet 指揮廳（版本四）</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+            與版本一同系列的指揮廳變體，提供另一組獨立存檔與最高分紀錄。
+          </p>
+        </div>
+        <div class="mt-4 text-xs font-bold text-sky-300 flex items-center gap-1">
+          進入遊戲 <span aria-hidden="true">→</span>
+        </div>
+      </a>
+    </main>
+
+    <footer class="text-center text-xs text-slate-500 mt-10">
+      <p>以 Three.js、Tailwind CSS、Tone.js 與 GSAP 打造 · 支援 RWD 響應式版面與 PWA 離線安裝</p>
+    </footer>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

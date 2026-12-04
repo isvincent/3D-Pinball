@@ -1,0 +1,38 @@
+{
+  "name": "3D 太空軍校生彈珠台：星際指揮艦橋",
+  "short_name": "星際指揮艦橋",
+  "description": "3D 太空軍校生彈珠台：星際指揮艦橋，支援桌機與行動裝置的沉浸式 3D 彈珠台遊戲。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "../icons/web3-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/web3-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/web3-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../icons/web3-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

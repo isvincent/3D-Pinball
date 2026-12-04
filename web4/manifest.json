@@ -1,0 +1,38 @@
+{
+  "name": "3D 經典太空彈珠台 | Space Cadet 指揮廳 (版本四)",
+  "short_name": "Space Cadet 4",
+  "description": "3D 太空軍校生經典彈珠台 版本四，支援桌機與行動裝置的沉浸式 3D 彈珠台遊戲。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040712",
+  "theme_color": "#040712",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "../icons/web4-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/web4-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icons/web4-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../icons/web4-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>3D 太空軍校生彈珠台：星際指揮艦橋</title>
+    <meta name="description" content="3D 太空軍校生彈珠台：星際指揮艦橋，支援桌機與行動裝置的沉浸式 3D 彈珠台遊戲。">
+    <meta name="theme-color" content="#030712">
+    <meta name="color-scheme" content="dark">
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="../icons/web3-192.png">
+    <link rel="apple-touch-icon" href="../icons/web3-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="星際指揮艦橋">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC + Orbitron + Share Tech Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Three.js, OrbitControls, GSAP, Tone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        :root {
+            --neon-cyan: #00f0ff;
+            --neon-blue: #2563eb;
+            --neon-amber: #ffaa00;
+            --neon-pink: #ff2a85;
+            --neon-green: #00ff88;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712;
+            font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            color: #e2e8f0;
+            touch-action: none;
+        }
+        .font-sci { font-family: 'Orbitron', 'Noto Sans TC', sans-serif; }
+        .font-mono-sci { font-family: 'Share Tech Mono', 'Noto Sans TC', monospace; }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            outline: none;
+        }
+
+        /* Glassmorphism Sci-Fi Panels */
+        .sci-panel {
+            background: rgba(8, 15, 35, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 240, 255, 0.28);
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.12), inset 0 0 12px rgba(37, 99, 235, 0.15);
+        }
+
+        .sci-btn {
+            background: linear-gradient(180deg, rgba(15, 32, 68, 0.9) 0%, rgba(7, 16, 38, 0.95) 100%);
+            border: 1px solid rgba(0, 240, 255, 0.4);
+            color: #e0f2fe;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+        .sci-btn:hover {
+            border-color: #00f0ff;
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+            transform: translateY(-1px);
+        }
+        .sci-btn:active, .sci-btn.active-btn {
+            background: linear-gradient(180deg, rgba(0, 180, 216, 0.85) 0%, rgba(2, 132, 199, 0.9) 100%);
+            color: #020617;
+            border-color: #ffffff;
+            transform: translateY(1px) scale(0.97);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.75);
+        }
+
+        /* Arcade Touch Controls */
+        .arcade-btn {
+            background: radial-gradient(circle at 30% 30%, rgba(30, 64, 175, 0.88), rgba(15, 23, 42, 0.94));
+            border: 2px solid rgba(56, 189, 248, 0.65);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+            transition: transform 0.06s ease, box-shadow 0.06s ease, border-color 0.06s ease;
+            touch-action: none;
+        }
+        .arcade-btn.pressed {
+            transform: scale(0.93) translateY(2px);
+            border-color: #00f0ff;
+            background: radial-gradient(circle at 30% 30%, rgba(0, 240, 255, 0.85), rgba(3, 105, 161, 0.95));
+            box-shadow: 0 0 24px rgba(0, 240, 255, 0.85), inset 0 2px 8px rgba(255, 255, 255, 0.5);
+            color: #020617;
+        }
+        .plunger-btn {
+            background: radial-gradient(circle at 30% 30%, rgba(217, 119, 6, 0.9), rgba(120, 53, 15, 0.95));
+            border: 2px solid rgba(251, 191, 36, 0.8);
+        }
+        .plunger-btn.pressed {
+            background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.95), rgba(180, 83, 9, 0.95));
+            border-color: #fef08a;
+            box-shadow: 0 0 25px rgba(251, 191, 36, 0.9);
+            color: #1e1b4b;
+        }
+
+        /* Floating Character Dialogue Toast */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(0, 240, 255, 0.35); }
+            50% { box-shadow: 0 0 24px rgba(0, 240, 255, 0.75); }
+        }
+        .glow-pulse { animation: pulseGlow 2.2s infinite; }
+
+        /* Custom Scrollbar for Modal */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.45); border-radius: 3px; }
+
+        /* ===== RWD：小螢幕與直向裝置優化 ===== */
+        @supports (height: 100dvh) {
+            html, body, #canvas-container { height: 100dvh; }
+        }
+        #orientation-hint {
+            position: fixed; inset: 0; z-index: 60; display: none;
+            align-items: center; justify-content: center; text-align: center;
+            background: rgba(3, 7, 18, 0.92); color: #e2e8f0; padding: 1.5rem;
+        }
+        @media (orientation: portrait) and (max-width: 640px) {
+            #orientation-hint.enabled { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- 直向裝置建議橫向遊玩提示 -->
+    <div id="orientation-hint">
+        <div class="rounded-2xl p-6 max-w-xs" style="background: rgba(8, 15, 34, 0.85); border: 1px solid var(--neon-cyan);">
+            <div class="text-4xl mb-2">📱↻</div>
+            <div class="font-bold text-sm" style="color: var(--neon-cyan);">建議將裝置轉為橫向</div>
+            <div class="text-xs text-slate-300 mt-2">橫向畫面可獲得最佳彈珠台視野與操作體驗</div>
+            <button id="orientation-hint-close" class="mt-3 text-xs px-3 py-1.5 rounded-lg bg-sky-700/80 hover:bg-sky-600 text-white">我知道了，繼續直向遊玩</button>
+        </div>
+    </div>
+
+    <!-- Top HUD Bar (Collapsible & Responsive) -->
+    <div id="hud-wrapper" class="fixed top-2 left-2 right-2 z-20 pointer-events-none flex flex-col gap-2">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <!-- Left: Score, Rank, Mission & Fuel -->
+            <div class="sci-panel rounded-xl px-3 py-2 pointer-events-auto flex flex-col gap-1.5 max-w-full sm:max-w-md">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                        <span class="font-sci text-xs sm:text-sm font-bold tracking-wider text-cyan-300">太空軍校生 3D</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-2 py-0.5 rounded-md bg-blue-950/80 border border-blue-500/40 text-amber-300 font-bold" id="hud-rank">軍校生</span>
+                        <span class="font-mono-sci text-cyan-200" id="hud-balls">球數: 3</span>
+                        <button id="btn-toggle-hud" class="text-cyan-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-800/70 text-[11px]" title="收合/展開資訊">▲</button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Details -->
+                <div id="hud-details" class="flex flex-col gap-1.5">
+                    <div class="flex items-baseline justify-between gap-4 border-t border-cyan-500/20 pt-1">
+                        <div>
+                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">目前分數</div>
+                            <div id="hud-score" class="font-mono-sci text-2xl sm:text-3xl font-bold text-amber-400 leading-none tracking-wider">0</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] text-slate-400">最高紀錄</div>
+                            <div id="hud-highscore" class="font-mono-sci text-sm sm:text-base text-emerald-400 leading-tight">0</div>
+                            <div id="hud-multiplier" class="text-[11px] font-bold text-pink-400">倍率 1x</div>
+                        </div>
+                    </div>
+
+                    <!-- Mission & Fuel Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                        <div class="bg-slate-900/75 rounded-lg px-2 py-1 border border-cyan-500/20">
+                            <div class="flex justify-between text-[10px] text-cyan-300">
+                                <span>當前任務</span>
+                                <span id="hud-mission-prog" class="font-mono-sci text-amber-300">0/4</span>
+                            </div>
+                            <div id="hud-mission-name" class="text-xs font-bold text-white truncate">目標練習：擊中緩衝器</div>
+                        </div>
+                        <div class="bg-slate-900/75 rounded-lg px-2 py-1 border border-cyan-500/20 flex flex-col justify-center">
+                            <div class="flex justify-between text-[10px] mb-0.5">
+                                <span class="text-orange-300">飛船燃料</span>
+                                <span id="hud-fuel-text" class="font-mono-sci text-orange-200">100%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="hud-fuel-bar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all duration-200" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Buffs Row -->
+                    <div id="hud-buffs" class="flex flex-wrap gap-1 empty:hidden"></div>
+                </div>
+            </div>
+
+            <!-- Right: Camera Presets & Utility Buttons -->
+            <div class="sci-panel rounded-xl p-1.5 sm:p-2 pointer-events-auto flex flex-wrap items-center gap-1.5 justify-end max-w-full">
+                <button id="cam-overview" class="sci-btn rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="回到全景視角">
+                    <span>🌐</span><span class="hidden sm:inline">回到全景</span><span class="sm:hidden">全景</span>
+                </button>
+                <button id="cam-classic" class="sci-btn active-btn rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="經典遊玩視角">
+                    <span>🎮</span><span class="hidden sm:inline">經典遊玩</span><span class="sm:hidden">遊玩</span>
+                </button>
+                <button id="cam-follow" class="sci-btn rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="彈珠追焦視角">
+                    <span>🚀</span><span class="hidden sm:inline">彈珠追焦</span><span class="sm:hidden">追焦</span>
+                </button>
+                <button id="cam-bridge" class="sci-btn rounded-lg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="艦橋人物特寫">
+                    <span>👩‍🚀</span><span class="hidden sm:inline">艦橋特寫</span><span class="sm:hidden">艦橋</span>
+                </button>
+                <div class="w-px h-5 bg-cyan-500/30 mx-0.5 hidden sm:block"></div>
+                <button id="btn-sfx" class="sci-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="開關音效">🔊</button>
+                <button id="btn-bgm" class="sci-btn rounded-lg px-2 py-1.5 text-xs font-bold" title="開關背景音樂">🎵</button>
+                <button id="btn-restart" class="sci-btn rounded-lg px-2 py-1.5 text-xs font-bold text-amber-300" title="重新開始遊戲">🔄</button>
+                <button id="btn-help" class="sci-btn rounded-lg px-2 py-1.5 text-xs font-bold text-cyan-300" title="操作與互動說明">❓</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Center Event Banner (TILT / Rank Up / Mission Complete / Character Dialogue) -->
+    <div id="event-banner" class="fixed top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-300 w-[92%] max-w-md">
+        <div class="sci-panel glow-pulse rounded-2xl px-4 py-2.5 text-center border-cyan-400/70">
+            <div id="event-title" class="font-sci text-sm sm:text-base font-black text-amber-300 tracking-wider">任務完成！</div>
+            <div id="event-desc" class="text-xs sm:text-sm text-cyan-100 mt-0.5">獲得 10,000 獎勵分數</div>
+        </div>
+    </div>
+
+    <!-- Plunger Charge Meter (Right Side Floating) -->
+    <div id="plunger-meter-wrap" class="fixed right-3 bottom-28 sm:bottom-24 z-20 pointer-events-none opacity-0 transition-opacity duration-200 flex flex-col items-center gap-1">
+        <div class="text-[10px] font-bold text-amber-300 bg-slate-900/80 px-1.5 py-0.5 rounded border border-amber-500/40">發射蓄力</div>
+        <div class="w-4 h-28 bg-slate-900/90 rounded-full border border-amber-400/60 p-0.5 flex flex-col justify-end overflow-hidden">
+            <div id="plunger-meter-fill" class="w-full rounded-full bg-gradient-to-t from-emerald-400 via-amber-400 to-red-500 transition-all duration-75" style="height: 0%;"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Arcade Touch / Mouse Controls -->
+    <div class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none flex items-end justify-between gap-2">
+        <!-- Left Flipper + Nudge -->
+        <div class="flex items-end gap-2 pointer-events-auto">
+            <button id="ctrl-left" class="arcade-btn rounded-2xl w-20 h-16 sm:w-24 sm:h-16 flex flex-col items-center justify-center text-cyan-100 font-bold">
+                <span class="text-lg leading-none">◀</span>
+                <span class="text-[11px] mt-0.5">左擋板 (Z)</span>
+            </button>
+            <button id="ctrl-nudge" class="arcade-btn rounded-xl w-14 h-12 sm:w-16 sm:h-12 flex flex-col items-center justify-center text-pink-200 font-bold border-pink-400/60">
+                <span class="text-sm leading-none">⚡</span>
+                <span class="text-[10px]">輕推 (W)</span>
+            </button>
+        </div>
+
+        <!-- Center Hint (Desktop Only) -->
+        <div class="hidden md:flex sci-panel rounded-full px-4 py-1.5 text-[11px] text-cyan-200/90 pointer-events-auto items-center gap-3">
+            <span>🖱️ 拖曳旋轉 / 滾輪縮放</span>
+            <span class="text-cyan-500">|</span>
+            <span>👆 點擊艦橋 3D 人物可觸發互動增益</span>
+        </div>
+
+        <!-- Plunger + Right Flipper -->
+        <div class="flex items-end gap-2 pointer-events-auto">
+            <button id="ctrl-plunger" class="arcade-btn plunger-btn rounded-xl w-16 h-14 sm:w-20 sm:h-14 flex flex-col items-center justify-center text-amber-100 font-bold">
+                <span class="text-base leading-none">🚀</span>
+                <span class="text-[10px] mt-0.5">按住發球</span>
+            </button>
+            <button id="ctrl-right" class="arcade-btn rounded-2xl w-20 h-16 sm:w-24 sm:h-16 flex flex-col items-center justify-center text-cyan-100 font-bold">
+                <span class="text-lg leading-none">▶</span>
+                <span class="text-[11px] mt-0.5">右擋板 (/)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="sci-panel rounded-2xl p-6 max-w-sm w-full text-center border-amber-400/60">
+            <div class="text-3xl mb-1">🛸</div>
+            <h2 class="font-sci text-2xl font-black text-amber-400 tracking-wider">任務結束</h2>
+            <p class="text-xs text-cyan-200 mt-1">星際軍校生彈珠台戰績結算</p>
+            <div class="my-4 bg-slate-900/80 rounded-xl p-4 border border-cyan-500/30 space-y-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-slate-400">最終分數</span>
+                    <span id="go-score" class="font-mono-sci text-xl font-bold text-amber-400">0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-slate-400">最高紀錄</span>
+                    <span id="go-high" class="font-mono-sci text-base text-emerald-400">0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-slate-400">達成軍階</span>
+                    <span id="go-rank" class="font-bold text-cyan-300">軍校生</span>
+                </div>
+            </div>
+            <button id="btn-play-again" class="sci-btn w-full py-3 rounded-xl font-bold text-base text-cyan-100">
+                🚀 再次出擊
+            </button>
+        </div>
+    </div>
+
+    <!-- Help & Instructions Modal -->
+    <div id="help-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="sci-panel rounded-2xl p-5 max-w-lg w-full max-h-[85vh] overflow-y-auto border-cyan-400/60">
+            <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2 mb-3">
+                <h2 class="font-sci text-lg font-bold text-cyan-300">🛸 艦橋與彈珠台操作指南</h2>
+                <button id="btn-close-help" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <div>
+                    <h3 class="font-bold text-amber-300 mb-1">🎮 彈珠台操控</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>左擋板</b>：鍵盤 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">Z</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">A</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">←</kbd> 或螢幕左下角按鈕</li>
+                        <li><b>右擋板</b>：鍵盤 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">/</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">D</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">→</kbd> 或螢幕右下角按鈕</li>
+                        <li><b>發射彈珠</b>：按住 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">Space</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">↓</kbd> 或「按住發球」蓄力，放開彈射</li>
+                        <li><b>輕推機台 (Nudge)</b>：<kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">W</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">↑</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">X</kbd>（短時間連推 3 次將觸發 TILT 鎖定）</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-bold text-cyan-300 mb-1">🎥 3D 鏡頭操控</h3>
+                    <p>桌面可用滑鼠左鍵拖曳旋轉、滾輪縮放、右鍵平移；手機支援單指旋轉與雙指縮放。隨時可點擊上方 <b>「🌐 回到全景」</b> 或切換經典遊玩、彈珠追焦、艦橋特寫視角。</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-emerald-300 mb-1">👩‍🚀 艦橋 3D 互動人物（直接點擊場景人物）</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>諾娃艦長（左側指揮台）</b>：啟動 15 秒「2x 分數倍率 + 左側出球道護盾彈回」。</li>
+                        <li><b>首席工程師阿凱（右側維修站）</b>：立即補滿 100% 燃料並強化攻擊緩衝器等級。</li>
+                        <li><b>領航機器人 R-9（空中巡航無人機）</b>：執行蟲洞校準，立即獲得 +5,000 分並推進任務進度。</li>
+                    </ul>
+                </div>
+            </div>
+            <button id="btn-close-help-2" class="sci-btn w-full mt-4 py-2.5 rounded-xl font-bold text-sm">了解，開始任務！</button>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * 3D 太空軍校生彈珠台：星際指揮艦橋 (3D Pinball: Space Cadet - Command Bridge)
+     * 單檔完整版：Three.js + OrbitControls + GSAP + Tone.js + 16x Sub-stepping Physics
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. AUDIO ENGINE (Tone.js Retro Sci-Fi Space Cadet Synthesizer)
+    // --------------------------------------------------------------------------
+    class SoundEngine {
+        constructor() {
+            this.initialized = false;
+            this.sfxEnabled = true;
+            this.bgmEnabled = false;
+            this.bgmLoop = null;
+        }
+
+        async init() {
+            if (this.initialized) {
+                if (Tone.context.state !== 'running') await Tone.start();
+                return;
+            }
+            try {
+                await Tone.start();
+                // Master limiter to prevent clipping
+                this.limiter = new Tone.Limiter(-2).toDestination();
+
+                // Flipper mechanical solenoid click
+                this.flipperSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.015, octaves: 4,
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 }
+                }).connect(this.limiter);
+                this.flipperSynth.volume.value = -8;
+
+                // Bumper classic "boing-pew"
+                this.bumperSynth = new Tone.Synth({
+                    oscillator: { type: 'sawtooth' },
+                    envelope: { attack: 0.002, decay: 0.14, sustain: 0.02, release: 0.1 }
+                }).connect(this.limiter);
+                this.bumperSynth.volume.value = -10;
+
+                // Slingshot / Drop Target laser zap
+                this.laserSynth = new Tone.FMSynth({
+                    harmonicity: 3.5, modulationIndex: 10,
+                    envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.05 }
+                }).connect(this.limiter);
+                this.laserSynth.volume.value = -11;
+
+                // PolySynth for arpeggios, fanfares, wormhole
+                this.polySynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.01, decay: 0.18, sustain: 0.1, release: 0.25 }
+                }).connect(this.limiter);
+                this.polySynth.volume.value = -13;
+
+                // Plunger & Nudge noise
+                this.noiseSynth = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.005, decay: 0.09, sustain: 0 }
+                }).connect(this.limiter);
+                this.noiseSynth.volume.value = -16;
+
+                // BGM Bass & Lead
+                this.bgmBass = new Tone.MonoSynth({
+                    oscillator: { type: 'sawtooth' },
+                    filter: { Q: 2, type: 'lowpass', frequency: 650 },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.2 }
+                }).connect(this.limiter);
+                this.bgmBass.volume.value = -19;
+
+                this.bgmLead = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.15, sustain: 0.2, release: 0.25 }
+                }).connect(this.limiter);
+                this.bgmLead.volume.value = -21;
+
+                // Space Cadet inspired synthwave bassline & arpeggio
+                const bassNotes = ['C2', 'C2', 'G2', 'Bb2', 'F2', 'F2', 'G2', 'Ab2'];
+                const leadNotes = ['C4', 'Eb4', 'G4', 'C5', 'Bb4', 'G4', 'F4', 'G4', 'Ab4', 'G4', 'F4', 'Eb4', 'D4', 'G4', 'B4', 'D5'];
+                let step = 0;
+                this.bgmLoop = new Tone.Loop((time) => {
+                    if (!this.bgmEnabled) return;
+                    if (step % 2 === 0) {
+                        const b = bassNotes[(step / 2) % bassNotes.length];
+                        this.bgmBass.triggerAttackRelease(b, '8n', time);
+                    }
+                    const l = leadNotes[step % leadNotes.length];
+                    if (step % 4 !== 3) {
+                        this.bgmLead.triggerAttackRelease(l, '16n', time);
+                    }
+                    step++;
+                }, '8n');
+
+                Tone.Transport.bpm.value = 128;
+                this.initialized = true;
+            } catch (e) {
+                console.warn('Audio init deferred:', e);
+            }
+        }
+
+        toggleBGM() {
+            this.bgmEnabled = !this.bgmEnabled;
+            if (this.initialized) {
+                if (this.bgmEnabled) {
+                    Tone.Transport.start();
+                    this.bgmLoop.start(0);
+                } else {
+                    this.bgmLoop.stop();
+                }
+            }
+            return this.bgmEnabled;
+        }
+
+        playFlipper(up = true) {
+            if (!this.initialized || !this.sfxEnabled) return;
+            this.flipperSynth.triggerAttackRelease(up ? 'G2' : 'C2', '32n');
+        }
+
+        playPlungerLaunch() {
+            if (!this.initialized || !this.sfxEnabled) return;
+            this.noiseSynth.triggerAttackRelease('16n');
+            const now = Tone.now();
+            this.bumperSynth.triggerAttackRelease('C3', '16n', now);
+            this.bumperSynth.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+        }
+
+        playBumper(level = 0) {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const freqs = [330, 440, 554, 659];
+            const base = freqs[Math.min(level, 3)];
+            const now = Tone.now();
+            this.bumperSynth.triggerAttackRelease(base, '16n', now);
+            this.bumperSynth.frequency.exponentialRampToValueAtTime(base * 1.85, now + 0.08);
+        }
+
+        playSlingshot() {
+            if (!this.initialized || !this.sfxEnabled) return;
+            this.laserSynth.triggerAttackRelease('E4', '32n');
+        }
+
+        playRollover(count = 1) {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const notes = ['C5', 'E5', 'G5', 'C6'];
+            this.polySynth.triggerAttackRelease(notes[Math.min(count, 3)], '16n');
+        }
+
+        playTarget() {
+            if (!this.initialized || !this.sfxEnabled) return;
+            this.laserSynth.triggerAttackRelease('A5', '16n');
+        }
+
+        playHyperspace() {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const now = Tone.now();
+            ['C4', 'E4', 'G4', 'B4', 'C5', 'E5'].forEach((n, i) => {
+                this.polySynth.triggerAttackRelease(n, '16n', now + i * 0.045);
+            });
+        }
+
+        playWormhole(eject = false) {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const now = Tone.now();
+            if (!eject) {
+                this.polySynth.triggerAttackRelease(['C3', 'Gb3', 'C4'], '4n', now);
+            } else {
+                this.polySynth.triggerAttackRelease(['G4', 'C5', 'E5'], '8n', now);
+            }
+        }
+
+        playFanfare() {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const now = Tone.now();
+            const seq = ['C5', 'E5', 'G5', 'C6'];
+            seq.forEach((n, i) => this.polySynth.triggerAttackRelease(n, '8n', now + i * 0.09));
+        }
+
+        playDrain() {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const now = Tone.now();
+            ['G3', 'Eb3', 'C3', 'G2'].forEach((n, i) => {
+                this.polySynth.triggerAttackRelease(n, '8n', now + i * 0.11);
+            });
+        }
+
+        playCharacter(type) {
+            if (!this.initialized || !this.sfxEnabled) return;
+            const now = Tone.now();
+            if (type === 'nova') {
+                ['E5', 'B5', 'E6'].forEach((n, i) => this.polySynth.triggerAttackRelease(n, '16n', now + i * 0.07));
+            } else if (type === 'kai') {
+                ['D4', 'A4', 'D5'].forEach((n, i) => this.laserSynth.triggerAttackRelease(n, '16n', now + i * 0.08));
+            } else {
+                ['A5', 'C6', 'F5', 'E6'].forEach((n, i) => this.polySynth.triggerAttackRelease(n, '32n', now + i * 0.05));
+            }
+        }
+
+        playNudge(tilt = false) {
+            if (!this.initialized || !this.sfxEnabled) return;
+            this.noiseSynth.triggerAttackRelease(tilt ? '4n' : '32n');
+            if (tilt) this.polySynth.triggerAttackRelease(['C2', 'Db2'], '2n');
+        }
+    }
+
+    const sound = new SoundEngine();
+
+    // --------------------------------------------------------------------------
+    // 2. GAME STATE, RANKS & MISSIONS
+    // --------------------------------------------------------------------------
+    const RANKS = [
+        { name: '軍校生', minScore: 0 },
+        { name: '少尉', minScore: 15000 },
+        { name: '中尉', minScore: 40000 },
+        { name: '上尉', minScore: 80000 },
+        { name: '少校', minScore: 150000 },
+        { name: '中校', minScore: 260000 },
+        { name: '准將', minScore: 420000 },
+        { name: '上將', minScore: 650000 },
+        { name: '艦隊司令', minScore: 1000000 }
+    ];
+
+    const MISSIONS = [
+        { id: 'bumpers', name: '目標練習：擊中攻擊緩衝器', target: 6, reward: 12000 },
+        { id: 'fuel', name: '燃料補給：擊倒右側燃料靶', target: 3, reward: 15000 },
+        { id: 'wormhole', name: '蟲洞探索：進入黑洞蟲洞', target: 2, reward: 20000 },
+        { id: 'hyperspace', name: '超空間衝刺：衝入左上加速道', target: 2, reward: 22000 },
+        { id: 'hazard', name: '護盾防衛：擊倒左側護盾靶', target: 3, reward: 18000 }
+    ];
+
+    const gameState = {
+        score: 0,
+        highScore: parseInt(localStorage.getItem('space_cadet_3d_highscore') || '0', 10),
+        ballsLeft: 3,
+        rankIndex: 0,
+        multiplier: 1,
+        combo: 0,
+        comboTimer: 0,
+        fuel: 100,
+        missionIdx: 0,
+        missionProgress: 0,
+        kickbackActive: false,
+        novaBuffTimer: 0,
+        nudgeCount: 0,
+        nudgeResetTimer: 0,
+        tilted: false,
+        gameOver: false,
+        dmdMessage: '歡迎登艦！按住空白鍵發射彈珠',
+        dmdMsgTimer: 4,
+        bumperHeat: 0,
+        ballSpeed: 0,
+        cameraMode: 'classic'
+    };
+
+    // --------------------------------------------------------------------------
+    // 3. THREE.JS SCENE, CAMERA, RENDERER & ORBITCONTROLS
+    // --------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020612);
+    scene.fog = new THREE.FogExp2(0x040b1e, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 300);
+    camera.position.set(0, 21.5, 22.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 68;
+    controls.minDistance = 8;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.target.set(0, 4.5, 1.0);
+    controls.update();
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0x3b5998, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xdbeafe, 1.15);
+    dirLight.position.set(12, 32, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 80;
+    dirLight.shadow.camera.left = -25;
+    dirLight.shadow.camera.right = 25;
+    dirLight.shadow.camera.top = 25;
+    dirLight.shadow.camera.bottom = -25;
+    scene.add(dirLight);
+
+    const cyanRimLight = new THREE.PointLight(0x00f0ff, 1.8, 45);
+    cyanRimLight.position.set(-14, 15, -10);
+    scene.add(cyanRimLight);
+
+    const purpleRimLight = new THREE.PointLight(0xa855f7, 1.6, 45);
+    purpleRimLight.position.set(14, 14, -8);
+    scene.add(purpleRimLight);
+
+    // Ball follow point light & mechanism pulse light
+    const ballLight = new THREE.PointLight(0x38bdf8, 1.4, 8);
+    scene.add(ballLight);
+
+    const pulseLight = new THREE.PointLight(0xffaa00, 0, 12);
+    scene.add(pulseLight);
+
+    // --------------------------------------------------------------------------
+    // 4. PROCEDURAL CANVAS TEXTURES (Playfield, DMD, Radar, Engineering, Deck)
+    // --------------------------------------------------------------------------
+
+    // 4.1 Classic Space Cadet Playfield Texture
+    function createPlayfieldTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1800;
+        const ctx = c.getContext('2d');
+
+        // Deep Space Cadet Navy-Purple Gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+        grad.addColorStop(0, '#090d2e');
+        grad.addColorStop(0.35, '#13184a');
+        grad.addColorStop(0.7, '#0f1d45');
+        grad.addColorStop(1, '#070b22');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Starfield dots
+        for (let i = 0; i < 320; i++) {
+            ctx.fillStyle = i % 5 === 0 ? '#00f0ff' : (i % 7 === 0 ? '#fbbf24' : '#ffffff');
+            ctx.globalAlpha = 0.25 + Math.random() * 0.7;
+            ctx.beginPath();
+            ctx.arc(Math.random() * c.width, Math.random() * c.height, 0.8 + Math.random() * 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Subtle sci-fi hex/grid overlay
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < c.height; y += 80) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+        }
+        for (let x = 0; x < c.width; x += 80) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+        }
+
+        // Giant Ringed Planet artwork in center-upper
+        const px = 460, py = 740;
+        const pGrad = ctx.createRadialGradient(px - 40, py - 40, 20, px, py, 160);
+        pGrad.addColorStop(0, '#38bdf8');
+        pGrad.addColorStop(0.5, '#1d4ed8');
+        pGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath(); ctx.arc(px, py, 145, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.ellipse(px, py, 240, 58, -0.25, 0, Math.PI * 2); ctx.stroke();
+
+        // Starship Silhouette in lower-center (Classic Space Cadet center art)
+        ctx.save();
+        ctx.translate(465, 1180);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, -150);
+        ctx.lineTo(55, -20);
+        ctx.lineTo(130, 80);
+        ctx.lineTo(45, 65);
+        ctx.lineTo(25, 115);
+        ctx.lineTo(-25, 115);
+        ctx.lineTo(-45, 65);
+        ctx.lineTo(-130, 80);
+        ctx.lineTo(-55, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Rank Circle Emblem in center of ship
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(0, 10, 42, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 28px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CADET', 0, 20);
+        ctx.restore();
+
+        // Orbital Arrows (Hyperspace, Wormhole, Fuel)
+        const drawArrow = (x, y, angle, color, label) => {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, -35); ctx.lineTo(24, 15); ctx.lineTo(0, 2); ctx.lineTo(-24, 15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            if (label) {
+                ctx.fillStyle = '#e0f2fe';
+                ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x, y + 48);
+            }
+        };
+        drawArrow(160, 520, -0.35, '#ff2a85', '超空間');
+        drawArrow(720, 620, 0.35, '#a855f7', '黑洞蟲洞');
+        drawArrow(820, 960, 0.7, '#f59e0b', '燃料補給');
+        drawArrow(140, 960, -0.7, '#00ff88', '護盾靶');
+
+        // Plunger Lane stripes on right
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.12)';
+        ctx.fillRect(915, 360, 95, 1400);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(915, 360); ctx.lineTo(915, 1760); ctx.stroke();
+
+        // Title watermark
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+        ctx.font = '900 44px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SPACE CADET', 465, 1460);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        return tex;
+    }
+
+    // 4.2 Bridge Deck Floor Texture
+    function createDeckTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 1024;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0b1120';
+        ctx.fillRect(0, 0, 1024, 1024);
+
+        // Concentric glowing rings
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
+        ctx.lineWidth = 4;
+        [140, 260, 380, 480].forEach(r => {
+            ctx.beginPath(); ctx.arc(512, 512, r, 0, Math.PI * 2); ctx.stroke();
+        });
+        // Radial lines
+        for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(512 + Math.cos(a) * 140, 512 + Math.sin(a) * 140);
+            ctx.lineTo(512 + Math.cos(a) * 490, 512 + Math.sin(a) * 490);
+            ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    // 4.3 Live 3D Backglass DMD Canvas
+    const dmdCanvas = document.createElement('canvas');
+    dmdCanvas.width = 512; dmdCanvas.height = 256;
+    const dmdCtx = dmdCanvas.getContext('2d');
+    const dmdTexture = new THREE.CanvasTexture(dmdCanvas);
+
+    function updateDMDTexture() {
+        const ctx = dmdCtx;
+        ctx.fillStyle = '#070400';
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Subtle dot-matrix grid
+        ctx.fillStyle = 'rgba(255, 170, 0, 0.06)';
+        for (let y = 0; y < 256; y += 8) {
+            ctx.fillRect(0, y, 512, 2);
+        }
+
+        // Border
+        ctx.strokeStyle = gameState.tilted ? '#ef4444' : '#ffaa00';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(6, 6, 500, 244);
+
+        if (gameState.tilted) {
+            ctx.fillStyle = '#ef4444';
+            ctx.font = '900 72px Orbitron, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('T I L T !', 256, 145);
+            ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+            ctx.fillText('機台過度晃動，擋板已鎖定', 256, 195);
+        } else {
+            // Top bar: Rank & Ball
+            ctx.fillStyle = '#00ff88';
+            ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`軍階: ${RANKS[gameState.rankIndex].name}`, 22, 40);
+            ctx.textAlign = 'right';
+            ctx.fillText(`球數: ${gameState.ballsLeft}  |  ${gameState.multiplier}x`, 490, 40);
+
+            // Main Score
+            ctx.fillStyle = '#ffaa00';
+            ctx.font = 'bold 64px "Share Tech Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(gameState.score.toLocaleString(), 256, 128);
+
+            // High Score
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = '18px "Share Tech Mono", monospace';
+            ctx.fillText(`HI-SCORE: ${gameState.highScore.toLocaleString()}`, 256, 162);
+
+            // Marquee / Event message
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+            ctx.fillText(gameState.dmdMessage, 256, 218);
+        }
+        dmdTexture.needsUpdate = true;
+    }
+
+    // 4.4 Left Tactical Radar Canvas (Tracks Ball + Speed Graph)
+    const radarCanvas = document.createElement('canvas');
+    radarCanvas.width = 384; radarCanvas.height = 256;
+    const radarCtx = radarCanvas.getContext('2d');
+    const radarTexture = new THREE.CanvasTexture(radarCanvas);
+    const speedHistory = new Array(32).fill(0);
+
+    function updateRadarTexture(time) {
+        const ctx = radarCtx;
+        ctx.fillStyle = '#041221';
+        ctx.fillRect(0, 0, 384, 256);
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(4, 4, 376, 248);
+
+        // Header
+        ctx.fillStyle = '#00f0ff';
+        ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
+        ctx.fillText('戰術雷達與彈珠追蹤', 16, 26);
+
+        // Radar Circle (Left side)
+        const cx = 105, cy = 142, r = 82;
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+        ctx.lineWidth = 1.5;
+        [r, r * 0.65, r * 0.3].forEach(rad => {
+            ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+        });
+        // Sweep line
+        const sweep = (time * 2.2) % (Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0, 255, 136, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sweep) * r, cy + Math.sin(sweep) * r);
+        ctx.stroke();
+
+        // Live Ball Blip mapped to radar
+        const bx = cx + (ball.x / 6.5) * (r * 0.85);
+        const by = cy + (ball.y / 11.5) * (r * 0.85);
+        ctx.fillStyle = '#ffaa00';
+        ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, Math.PI * 2); ctx.fill();
+
+        // Right side: Speed Waveform Graph
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '13px "Noto Sans TC", sans-serif';
+        ctx.fillText(`即時球速: ${gameState.ballSpeed.toFixed(1)} m/s`, 208, 62);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < speedHistory.length; i++) {
+            const gx = 208 + i * 5;
+            const gy = 175 - Math.min(speedHistory[i] * 3.2, 95);
+            if (i === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
+        }
+        ctx.stroke();
+
+        // Coordinates
+        ctx.fillStyle = '#00ff88';
+        ctx.font = '14px "Share Tech Mono", monospace';
+        ctx.fillText(`X:${ball.x.toFixed(1)}  Y:${ball.y.toFixed(1)}`, 208, 215);
+        radarTexture.needsUpdate = true;
+    }
+
+    // 4.5 Right Engineering Dashboard Canvas (Warp RPM, Fuel, Bumper Heat, Spectrum)
+    const engCanvas = document.createElement('canvas');
+    engCanvas.width = 384; engCanvas.height = 256;
+    const engCtx = engCanvas.getContext('2d');
+    const engTexture = new THREE.CanvasTexture(engCanvas);
+
+    function updateEngTexture(time) {
+        const ctx = engCtx;
+        ctx.fillStyle = '#0d091c';
+        ctx.fillRect(0, 0, 384, 256);
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(4, 4, 376, 248);
+
+        ctx.fillStyle = '#e879f9';
+        ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
+        ctx.fillText('機艙工程與曲速核心監控', 16, 26);
+
+        // Warp RPM bar
+        const rpm = Math.min(100, 35 + gameState.ballSpeed * 2.5 + gameState.combo * 8);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '13px "Noto Sans TC", sans-serif';
+        ctx.fillText(`曲速核心轉速: ${Math.round(rpm * 48)} RPM`, 18, 58);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(18, 66, 348, 16);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(18, 66, 3.48 * rpm, 16);
+
+        // Fuel bar
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(`飛船燃料存量: ${Math.round(gameState.fuel)}%`, 18, 108);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(18, 116, 348, 16);
+        ctx.fillStyle = gameState.fuel > 30 ? '#00ff88' : '#ef4444';
+        ctx.fillRect(18, 116, 3.48 * gameState.fuel, 16);
+
+        // Bumper Heat
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(`緩衝器能量熱度`, 18, 158);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(18, 166, 160, 14);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(18, 166, 1.6 * Math.min(100, gameState.bumperHeat), 14);
+
+        // Audio Spectrum Bars (Animated)
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('音訊頻譜', 200, 158);
+        for (let i = 0; i < 12; i++) {
+            const h = 10 + Math.abs(Math.sin(time * 6 + i * 0.7)) * (25 + gameState.ballSpeed * 1.1);
+            ctx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#ec4899';
+            ctx.fillRect(200 + i * 13, 232 - Math.min(h, 60), 9, Math.min(h, 60));
+        }
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+        ctx.fillText(`護盾狀態: ${gameState.kickbackActive ? '已啟動' : '待機中'}`, 18, 224);
+
+        engTexture.needsUpdate = true;
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. BUILD 3D COMMAND BRIDGE ENVIRONMENT & OPERATING MACHINERY
+    // --------------------------------------------------------------------------
+    const bridgeGroup = new THREE.Group();
+    scene.add(bridgeGroup);
+
+    // 5.1 Circular Metallic Bridge Deck
+    const deckGeo = new THREE.CylinderGeometry(34, 35, 1.2, 48);
+    const deckMat = new THREE.MeshStandardMaterial({
+        map: createDeckTexture(),
+        roughness: 0.4, metalness: 0.7
+    });
+    const deckMesh = new THREE.Mesh(deckGeo, deckMat);
+    deckMesh.position.y = -0.6;
+    deckMesh.receiveShadow = true;
+    bridgeGroup.add(deckMesh);
+
+    // 5.2 Sci-Fi Pillars around the bridge
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
+    const stripMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+    for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const px = Math.cos(angle) * 29;
+        const pz = Math.sin(angle) * 29;
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 22, 2.2), pillarMat);
+        pillar.position.set(px, 11, pz);
+        pillar.lookAt(0, 11, 0);
+        bridgeGroup.add(pillar);
+
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.25, 18, 0.25), stripMat);
+        strip.position.set(px * 0.95, 11, pz * 0.95);
+        bridgeGroup.add(strip);
+    }
+
+    // 5.3 Deep Space Backdrop: Starfield + Rotating Ringed Planet
+    const starCount = 1200;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+        const r = 75 + Math.random() * 110;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        starPositions[i * 3 + 1] = Math.abs(r * Math.cos(phi)) - 10;
+        starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starPoints = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.7, transparent: true, opacity: 0.85 }));
+    scene.add(starPoints);
+
+    // Distant Ringed Planet outside panoramic viewport
+    const planetGroup = new THREE.Group();
+    planetGroup.position.set(-24, 18, -68);
+    const planetMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(12, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x0f172a, roughness: 0.65, metalness: 0.2 })
+    );
+    planetGroup.add(planetMesh);
+    const planetRing = new THREE.Mesh(
+        new THREE.RingGeometry(15.5, 23, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    );
+    planetRing.rotation.x = Math.PI * 0.42;
+    planetRing.rotation.y = 0.25;
+    planetGroup.add(planetRing);
+    scene.add(planetGroup);
+
+    // 5.4 Operating Machine 1: Warp Core Reactor (Behind Pinball Machine)
+    const warpCoreGroup = new THREE.Group();
+    warpCoreGroup.position.set(0, 10, -18.5);
+    const coreTube = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 1.4, 20, 24),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0284c7, emissiveIntensity: 1.5, transparent: true, opacity: 0.85 })
+    );
+    warpCoreGroup.add(coreTube);
+    const warpRings = [];
+    for (let i = 0; i < 4; i++) {
+        const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(2.6 + (i % 2) * 0.5, 0.22, 12, 32),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x00f0ff, emissiveIntensity: 0.9, metalness: 0.8, roughness: 0.2 })
+        );
+        ring.position.y = -6 + i * 4;
+        ring.rotation.x = Math.PI / 2;
+        warpCoreGroup.add(ring);
+        warpRings.push(ring);
+    }
+    bridgeGroup.add(warpCoreGroup);
+
+    // 5.5 Operating Machine 2: Holographic Orrery (Right Pedestal)
+    const orreryGroup = new THREE.Group();
+    orreryGroup.position.set(14.5, 0, -4.5);
+    const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.2, 2.8, 3.2, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 })
+    );
+    pedestal.position.y = 1.6;
+    orreryGroup.add(pedestal);
+
+    const holoSun = new THREE.Mesh(
+        new THREE.SphereGeometry(0.9, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+    );
+    holoSun.position.y = 5.4;
+    orreryGroup.add(holoSun);
+
+    const orreryOrbits = [];
+    const orbitColors = [0x38bdf8, 0x00ff88, 0xf472b6];
+    [1.8, 2.7, 3.6].forEach((rad, i) => {
+        const pivot = new THREE.Group();
+        pivot.position.y = 5.4;
+        const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(rad, 0.03, 8, 36),
+            new THREE.MeshBasicMaterial({ color: orbitColors[i], transparent: true, opacity: 0.45 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        pivot.add(ring);
+        const p = new THREE.Mesh(
+            new THREE.SphereGeometry(0.26 + i * 0.06, 12, 12),
+            new THREE.MeshBasicMaterial({ color: orbitColors[i] })
+        );
+        p.position.x = rad;
+        pivot.add(p);
+        orreryGroup.add(pivot);
+        orreryOrbits.push({ pivot, speed: 1.4 - i * 0.35 });
+    });
+    bridgeGroup.add(orreryGroup);
+
+    // 5.6 Operating Machine 3: Deep Space Radar Dish (Left Viewport)
+    const radarDishGroup = new THREE.Group();
+    radarDishGroup.position.set(-15.5, 0, -10.5);
+    const radarBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.4, 1.8, 4.5, 12),
+        pillarMat
+    );
+    radarBase.position.y = 2.25;
+    radarDishGroup.add(radarBase);
+    const dishHead = new THREE.Group();
+    dishHead.position.y = 5.0;
+    const dishCone = new THREE.Mesh(
+        new THREE.ConeGeometry(2.4, 1.2, 24, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25, side: THREE.DoubleSide })
+    );
+    dishCone.rotation.x = -Math.PI * 0.35;
+    dishHead.add(dishCone);
+    const dishTip = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10), new THREE.MeshBasicMaterial({ color: 0x00ff88 }));
+    dishTip.position.set(0, 0.6, 1.2);
+    dishHead.add(dishTip);
+    radarDishGroup.add(dishHead);
+    bridgeGroup.add(radarDishGroup);
+
+    // 5.7 Overhead Tactical Warning Beacons
+    const beaconLeft = new THREE.PointLight(0xff2244, 0.8, 25);
+    beaconLeft.position.set(-10, 17, -6);
+    scene.add(beaconLeft);
+    const beaconRight = new THREE.PointLight(0x00aaff, 0.8, 25);
+    beaconRight.position.set(10, 17, -6);
+    scene.add(beaconRight);
+
+    // 5.8 Live 3D Tactical & Engineering Display Consoles
+    function create3DDisplay(texture, x, y, z, rotY, borderColor) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.rotation.y = rotY;
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.6, y, 0.6), pillarMat);
+        stand.position.y = -y / 2;
+        g.add(stand);
+        const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(6.4, 4.4, 0.35),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.3, emissive: borderColor, emissiveIntensity: 0.15 })
+        );
+        g.add(frame);
+        const screen = new THREE.Mesh(
+            new THREE.PlaneGeometry(6.0, 4.0),
+            new THREE.MeshBasicMaterial({ map: texture })
+        );
+        screen.position.z = 0.2;
+        g.add(screen);
+        bridgeGroup.add(g);
+        return g;
+    }
+    create3DDisplay(radarTexture, -11.5, 7.2, -3.5, 0.55, 0x00f0ff);
+    create3DDisplay(engTexture, 11.5, 7.2, -3.5, -0.55, 0xa855f7);
+
+    // --------------------------------------------------------------------------
+    // 6. THREE INTERACTIVE 3D CHARACTERS (Raycasting)
+    // --------------------------------------------------------------------------
+    const interactiveCharacters = [];
+
+    function createHumanoidCharacter({ name, role, x, z, rotY, suitColor, accentColor, visorColor, tool }) {
+        const root = new THREE.Group();
+        root.position.set(x, 0, z);
+        root.rotation.y = rotY;
+        root.userData = { characterId: role, characterName: name };
+
+        const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.4, metalness: 0.45 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.35, roughness: 0.3 });
+        const visorMat = new THREE.MeshStandardMaterial({ color: visorColor, emissive: visorColor, emissiveIntensity: 0.8, roughness: 0.1, metalness: 0.9 });
+
+        // Legs
+        const legGeo = new THREE.CylinderGeometry(0.32, 0.28, 2.4, 12);
+        const leftLeg = new THREE.Mesh(legGeo, suitMat); leftLeg.position.set(-0.42, 1.2, 0); root.add(leftLeg);
+        const rightLeg = new THREE.Mesh(legGeo, suitMat); rightLeg.position.set(0.42, 1.2, 0); root.add(rightLeg);
+
+        // Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 0.85), suitMat);
+        torso.position.y = 3.5;
+        torso.castShadow = true;
+        root.add(torso);
+
+        // Chest Emblem
+        const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.9), accentMat);
+        emblem.position.set(0, 3.8, 0.02);
+        root.add(emblem);
+
+        // Head & Helmet Visor
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 5.15;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 16), suitMat);
+        headGroup.add(head);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.45), visorMat);
+        visor.position.set(0, 0.05, 0.45);
+        headGroup.add(visor);
+        root.add(headGroup);
+
+        // Arms
+        const armGeo = new THREE.CylinderGeometry(0.22, 0.2, 1.9, 10);
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-0.98, 4.3, 0);
+        const laMesh = new THREE.Mesh(armGeo, suitMat); laMesh.position.y = -0.8; leftArm.add(laMesh);
+        root.add(leftArm);
+
+        const rightArm = new THREE.Group();
+        rightArm.position.set(0.98, 4.3, 0);
+        const raMesh = new THREE.Mesh(armGeo, suitMat); raMesh.position.y = -0.8; rightArm.add(raMesh);
+        if (tool) {
+            const wrench = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 0.18), accentMat);
+            wrench.position.set(0, -1.7, 0.35);
+            wrench.rotation.x = Math.PI / 3;
+            rightArm.add(wrench);
+        }
+        root.add(rightArm);
+
+        // Glowing clickable ring on floor
+        const baseRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.2, 1.45, 24),
+            new THREE.MeshBasicMaterial({ color: visorColor, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+        );
+        baseRing.rotation.x = -Math.PI / 2;
+        baseRing.position.y = 0.05;
+        root.add(baseRing);
+
+        // Tag all children for easy raycasting
+        root.traverse(obj => { if (obj.isMesh) obj.userData = { characterId: role, characterName: name }; });
+        bridgeGroup.add(root);
+
+        const charObj = { id: role, name, root, torso, headGroup, rightArm, leftArm, baseY: 0 };
+        interactiveCharacters.push(charObj);
+        return charObj;
+    }
+
+    // Character 1: Commander Nova (Left)
+    const charNova = createHumanoidCharacter({
+        name: '諾娃艦長', role: 'nova', x: -10.2, z: 3.5, rotY: 0.75,
+        suitColor: 0x1e3a8a, accentColor: 0xfbbf24, visorColor: 0x00f0ff, tool: false
+    });
+
+    // Character 2: Chief Engineer Kai (Right)
+    const charKai = createHumanoidCharacter({
+        name: '首席工程師阿凱', role: 'kai', x: 10.2, z: 3.5, rotY: -0.75,
+        suitColor: 0x9a3412, accentColor: 0x38bdf8, visorColor: 0x00ff88, tool: true
+    });
+
+    // Character 3: Nav-Bot R-9 (Floating Drone)
+    const droneRoot = new THREE.Group();
+    droneRoot.position.set(9.5, 8.8, -1.0);
+    const droneBody = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+    );
+    droneRoot.add(droneBody);
+    const droneRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.25, 0.1, 10, 28),
+        new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.9 })
+    );
+    droneRing.rotation.x = Math.PI / 2;
+    droneRoot.add(droneRing);
+    const droneEye = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xff2a85 })
+    );
+    droneEye.position.set(0, 0.1, 0.85);
+    droneRoot.add(droneEye);
+    const scanCone = new THREE.Mesh(
+        new THREE.ConeGeometry(1.4, 3.2, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.15, side: THREE.DoubleSide })
+    );
+    scanCone.position.y = -2.2;
+    droneRoot.add(scanCone);
+    droneRoot.traverse(obj => { if (obj.isMesh) obj.userData = { characterId: 'r9', characterName: '領航機器人 R-9' }; });
+    bridgeGroup.add(droneRoot);
+    const charR9 = { id: 'r9', name: '領航機器人 R-9', root: droneRoot };
+    interactiveCharacters.push(charR9);
+
+    // --------------------------------------------------------------------------
+    // 7. BUILD 3D PINBALL MACHINE (Cabinet, Backglass, Playfield, Mechanisms)
+    // --------------------------------------------------------------------------
+    const machineGroup = new THREE.Group();
+    machineGroup.position.set(0, 0, 1.5);
+    scene.add(machineGroup);
+
+    // 4 Metallic Legs
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+    [[-5.8, -10.2], [5.8, -10.2], [-5.8, 10.2], [5.8, 10.2]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.65, 5.2, 0.65), legMat);
+        leg.position.set(lx, 2.6, lz);
+        leg.castShadow = true;
+        machineGroup.add(leg);
+    });
+
+    // Cabinet Body (Tilted 6.5 degrees)
+    const TABLE_TILT = 6.5 * Math.PI / 180;
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(0, 5.8, 0);
+    tableGroup.rotation.x = TABLE_TILT;
+    machineGroup.add(tableGroup);
+
+    // Playfield Base
+    const playfieldMat = new THREE.MeshStandardMaterial({
+        map: createPlayfieldTexture(),
+        roughness: 0.28, metalness: 0.25
+    });
+    const playfieldMesh = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.5, 22.4), playfieldMat);
+    playfieldMesh.position.y = -0.25;
+    playfieldMesh.receiveShadow = true;
+    tableGroup.add(playfieldMesh);
+
+    // Outer Cabinet Walls (Glowing Trim)
+    const cabMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.3 });
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+    // Left Wall
+    const leftCab = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, 23.0), cabMat);
+    leftCab.position.set(-6.3, 0.4, 0); tableGroup.add(leftCab);
+    // Right Wall
+    const rightCab = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, 23.0), cabMat);
+    rightCab.position.set(6.3, 0.4, 0); tableGroup.add(rightCab);
+    // Front Wall
+    const frontCab = new THREE.Mesh(new THREE.BoxGeometry(13.2, 2.4, 0.6), cabMat);
+    frontCab.position.set(0, 0.4, 11.3); tableGroup.add(frontCab);
+    // Top Wall
+    const topCab = new THREE.Mesh(new THREE.BoxGeometry(13.2, 2.4, 0.6), cabMat);
+    topCab.position.set(0, 0.4, -11.3); tableGroup.add(topCab);
+    // Neon side rails
+    [-6.3, 6.3].forEach(rx => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 22.8), trimMat);
+        rail.position.set(rx, 1.65, 0); tableGroup.add(rail);
+    });
+
+    // Plunger Divider Wall
+    const dividerWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.9, 16.5), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.2 }));
+    dividerWall.position.set(4.75, 0.45, 2.6);
+    tableGroup.add(dividerWall);
+
+    // Backglass & DMD Box (Upright at rear of cabinet)
+    const backbox = new THREE.Group();
+    backbox.position.set(0, 12.2, -10.8);
+    machineGroup.add(backbox);
+
+    const bbBody = new THREE.Mesh(
+        new THREE.BoxGeometry(13.0, 9.5, 2.4),
+        new THREE.MeshStandardMaterial({ color: 0x0b132b, metalness: 0.75, roughness: 0.3 })
+    );
+    backbox.add(bbBody);
+
+    // Neon Backglass Frame
+    const bbFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(12.2, 8.7, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x1d4ed8, emissiveIntensity: 0.45 })
+    );
+    bbFrame.position.z = 1.22;
+    backbox.add(bbFrame);
+
+    // Live DMD Screen on Backglass
+    const dmdMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(10.8, 5.4),
+        new THREE.MeshBasicMaterial({ map: dmdTexture })
+    );
+    dmdMesh.position.set(0, -0.8, 1.36);
+    backbox.add(dmdMesh);
+
+    // 3D Neon Title Bar on Top of Backglass
+    const titleCanvas = document.createElement('canvas');
+    titleCanvas.width = 512; titleCanvas.height = 96;
+    const tCtx = titleCanvas.getContext('2d');
+    tCtx.fillStyle = '#090d2e'; tCtx.fillRect(0, 0, 512, 96);
+    tCtx.fillStyle = '#00f0ff'; tCtx.font = '900 38px Orbitron, sans-serif'; tCtx.textAlign = 'center';
+    tCtx.fillText('3D SPACE CADET', 256, 54);
+    tCtx.fillStyle = '#fbbf24'; tCtx.font = 'bold 20px "Noto Sans TC", sans-serif';
+    tCtx.fillText('微軟經典太空軍校生彈珠台', 256, 84);
+    const titlePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(10.8, 2.0),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(titleCanvas) })
+    );
+    titlePlane.position.set(0, 3.1, 1.36);
+    backbox.add(titlePlane);
+
+    // --------------------------------------------------------------------------
+    // 8. PINBALL MECHANISMS (3D Meshes + Physics Definitions)
+    // --------------------------------------------------------------------------
+    // Note: Physics 2D coordinates (x, y) map directly to tableGroup local (x, 0.36, y)
+    const BALL_RADIUS = 0.36;
+
+    // 8.1 Pinball Sphere
+    const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(BALL_RADIUS, 24, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.96, roughness: 0.08, emissive: 0x0ea5e9, emissiveIntensity: 0.15 })
+    );
+    ballMesh.castShadow = true;
+    tableGroup.add(ballMesh);
+
+    // 8.2 Plunger 3D Rod & Spring
+    const plungerGroup = new THREE.Group();
+    plungerGroup.position.set(5.38, 0.38, 10.6);
+    const plungerHead = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 0.5, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.2 })
+    );
+    plungerHead.rotation.x = Math.PI / 2;
+    plungerGroup.add(plungerHead);
+    const plungerRod = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 2.2, 12),
+        legMat
+    );
+    plungerRod.rotation.x = Math.PI / 2;
+    plungerRod.position.z = 1.1;
+    plungerGroup.add(plungerRod);
+    tableGroup.add(plungerGroup);
+
+    // 8.3 Flippers (Left & Right)
+    function createFlipperMesh(length, isLeft) {
+        const pivot = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+            color: 0x00f0ff, emissive: 0x0284c7, emissiveIntensity: 0.45, metalness: 0.6, roughness: 0.25
+        });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.65, 16), mat);
+        base.position.y = 0.35;
+        pivot.add(base);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(length, 0.58, 0.42), mat);
+        body.position.set(isLeft ? length / 2 : -length / 2, 0.35, 0);
+        pivot.add(body);
+
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.58, 14), mat);
+        tip.position.set(isLeft ? length : -length, 0.35, 0);
+        pivot.add(tip);
+
+        tableGroup.add(pivot);
+        return pivot;
+    }
+
+    const flippers = [
+        {
+            side: 'left', px: -2.65, py: 8.3, length: 1.95, radius: 0.26,
+            restAngle: 0.46, activeAngle: -0.52, angle: 0.46, prevAngle: 0.46, omega: 0, pressed: false,
+            mesh: createFlipperMesh(1.95, true)
+        },
+        {
+            side: 'right', px: 1.55, py: 8.3, length: 1.95, radius: 0.26,
+            restAngle: Math.PI - 0.46, activeAngle: Math.PI + 0.52, angle: Math.PI - 0.46, prevAngle: Math.PI - 0.46, omega: 0, pressed: false,
+            mesh: createFlipperMesh(1.95, false)
+        }
+    ];
+    flippers.forEach(f => { f.mesh.position.set(f.px, 0, f.py); });
+
+    // 8.4 Attack Bumpers (4 Classic Bumpers)
+    const bumperColors = [0x00f0ff, 0x00ff88, 0xfbbf24, 0xff2a85];
+    const bumpers = [
+        { x: -1.9, y: -4.6, r: 0.78, level: 0, hits: 0 },
+        { x: 0.7, y: -4.8, r: 0.78, level: 0, hits: 0 },
+        { x: -0.6, y: -2.5, r: 0.82, level: 0, hits: 0 },
+        { x: -2.9, y: -2.1, r: 0.72, level: 0, hits: 0 }
+    ];
+    bumpers.forEach(b => {
+        const g = new THREE.Group();
+        g.position.set(b.x, 0, b.y);
+        const capMat = new THREE.MeshStandardMaterial({
+            color: bumperColors[0], emissive: bumperColors[0], emissiveIntensity: 0.65, metalness: 0.5, roughness: 0.2
+        });
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r * 0.85, 0.75, 24), capMat);
+        cap.position.y = 0.42;
+        g.add(cap);
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(b.r * 0.9, b.r * 1.35, 24),
+            new THREE.MeshBasicMaterial({ color: bumperColors[0], side: THREE.DoubleSide, transparent: true, opacity: 0.0 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.12;
+        g.add(ring);
+        tableGroup.add(g);
+        b.mesh = g;
+        b.capMat = capMat;
+        b.ring = ring;
+    });
+
+    // 8.5 Top 3 Rollover Lanes
+    const rollovers = [
+        { x: -2.2, y: -7.8, lit: false, cooldown: 0 },
+        { x: -0.55, y: -7.8, lit: false, cooldown: 0 },
+        { x: 1.1, y: -7.8, lit: false, cooldown: 0 }
+    ];
+    rollovers.forEach(r => {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x1e3a8a });
+        const led = new THREE.Mesh(new THREE.CircleGeometry(0.38, 16), mat);
+        led.rotation.x = -Math.PI / 2;
+        led.position.set(r.x, 0.03, r.y);
+        tableGroup.add(led);
+        r.mat = mat;
+    });
+    // Rollover Lane Guides
+    [-3.0, -1.38, 0.28, 1.9].forEach(gx => {
+        const guide = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.7, 2.0), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8, roughness: 0.2 }));
+        guide.position.set(gx, 0.35, -7.8);
+        tableGroup.add(guide);
+    });
+
+    // 8.6 Left & Right Slingshots
+    const slingshots = [
+        { x1: -4.2, y1: 4.5, x2: -2.9, y2: 6.8, nx: 0.87, ny: -0.49 },
+        { x1: 3.1, y1: 4.5, x2: 1.8, y2: 6.8, nx: -0.87, ny: -0.49 }
+    ];
+    slingshots.forEach((s, idx) => {
+        const sign = idx === 0 ? -1 : 1;
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.lineTo(sign * -1.3, 2.3);
+        shape.lineTo(0, 2.7);
+        shape.closePath();
+        const mesh = new THREE.Mesh(
+            new THREE.ExtrudeGeometry(shape, { depth: 0.65, bevelEnabled: false }),
+            new THREE.MeshStandardMaterial({ color: 0xff2a85, emissive: 0xbe185d, emissiveIntensity: 0.55, metalness: 0.5, roughness: 0.3 })
+        );
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.set(s.x1, 0.68, s.y1);
+        tableGroup.add(mesh);
+        s.mesh = mesh;
+    });
+
+    // 8.7 Drop Targets (Left 3 Hazard Targets & Right 3 Fuel Targets)
+    const dropTargets = [];
+    function addDropTarget(x, y, type, color) {
+        const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.28, 0.85, 0.95),
+            new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.3 })
+        );
+        mesh.position.set(x, 0.42, y);
+        tableGroup.add(mesh);
+        dropTargets.push({ x, y, r: 0.55, type, down: false, mesh });
+    }
+    [-0.4, 0.8, 2.0].forEach(ty => addDropTarget(-5.4, ty, 'hazard', 0x00ff88));
+    [-0.4, 0.8, 2.0].forEach(ty => addDropTarget(4.2, ty, 'fuel', 0xf59e0b));
+
+    // 8.8 Black Hole Wormhole Vortex
+    const wormhole = { x: 2.35, y: -3.2, r: 0.78, active: false, timer: 0, cooldown: 0 };
+    const whGroup = new THREE.Group();
+    whGroup.position.set(wormhole.x, 0.05, wormhole.y);
+    const whCore = new THREE.Mesh(
+        new THREE.CircleGeometry(0.68, 24),
+        new THREE.MeshBasicMaterial({ color: 0x050214 })
+    );
+    whCore.rotation.x = -Math.PI / 2;
+    whGroup.add(whCore);
+    const whRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.75, 0.12, 10, 28),
+        new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+    );
+    whRing.rotation.x = Math.PI / 2;
+    whGroup.add(whRing);
+    tableGroup.add(whGroup);
+
+    // 8.9 Hyperspace Loop Sensor (Upper Left)
+    const hyperspace = { x: -4.6, y: -6.2, r: 1.05, cooldown: 0 };
+    const hsRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.09, 10, 24),
+        new THREE.MeshBasicMaterial({ color: 0xff2a85 })
+    );
+    hsRing.rotation.x = Math.PI / 2;
+    hsRing.position.set(hyperspace.x, 0.08, hyperspace.y);
+    tableGroup.add(hsRing);
+
+    // Left Outlane Kickback Shield LED
+    const kickbackLED = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.1, 0.4),
+        new THREE.MeshBasicMaterial({ color: 0x1e293b })
+    );
+    kickbackLED.position.set(-5.1, 0.05, 8.2);
+    tableGroup.add(kickbackLED);
+
+    // --------------------------------------------------------------------------
+    // 9. PHYSICS WALL SEGMENTS & 16x SUB-STEPPING ENGINE
+    // --------------------------------------------------------------------------
+    const wallSegments = [];
+    function addWall(x1, y1, x2, y2, restitution = 0.65) {
+        wallSegments.push({ x1, y1, x2, y2, restitution });
+    }
+
+    // Outer left & right walls
+    addWall(-5.95, -5.0, -5.95, 10.9, 0.6);
+    addWall(5.95, -5.0, 5.95, 10.9, 0.6);
+    // Plunger lane floor & divider wall
+    addWall(4.75, 10.9, 5.95, 10.9, 0.3);
+    addWall(4.75, -5.8, 4.75, 10.9, 0.65);
+
+    // Smooth Top Arch (connects right outer wall x=5.95, y=-5.0 around to left x=-5.95, y=-5.0)
+    const archSteps = 18;
+    for (let i = 0; i < archSteps; i++) {
+        const a1 = (i / archSteps) * Math.PI;
+        const a2 = ((i + 1) / archSteps) * Math.PI;
+        const x1 = Math.cos(a1) * 5.95, y1 = -5.0 - Math.sin(a1) * 5.95;
+        const x2 = Math.cos(a2) * 5.95, y2 = -5.0 - Math.sin(a2) * 5.95;
+        addWall(x1, y1, x2, y2, 0.72);
+    }
+
+    // Top rollover lane vertical guides
+    [-3.0, -1.38, 0.28, 1.9].forEach(gx => addWall(gx, -8.8, gx, -6.8, 0.65));
+
+    // Bottom inlane / drain funnels leading to flippers
+    addWall(-5.95, 7.2, -2.65, 8.3, 0.55); // Left funnel
+    addWall(4.75, 7.2, 1.55, 8.3, 0.55);   // Right funnel
+
+    // Slingshot back walls
+    addWall(-4.2, 4.5, -4.2, 7.2, 0.6);
+    addWall(-4.2, 7.2, -2.9, 6.8, 0.6);
+    addWall(3.1, 4.5, 3.1, 7.2, 0.6);
+    addWall(3.1, 7.2, 1.8, 6.8, 0.6);
+
+    // Ball State
+    const ball = {
+        x: 5.38, y: 9.6, vx: 0, vy: 0,
+        inPlunger: true,
+        stuckTimer: 0
+    };
+
+    // Plunger charge state
+    let plungerCharging = false;
+    let plungerCharge = 0;
+
+    function resetBallToPlunger() {
+        ball.x = 5.38;
+        ball.y = 9.6;
+        ball.vx = 0;
+        ball.vy = 0;
+        ball.inPlunger = true;
+        ball.stuckTimer = 0;
+        gameState.tilted = false;
+        gameState.nudgeCount = 0;
+        wormhole.active = false;
+    }
+
+    // Closest point on segment helper
+    function closestPointOnSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-8) return { x: x1, y: y1, t: 0 };
+        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+        return { x: x1 + t * dx, y: y1 + t * dy, t };
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. GAMEPLAY HELPERS (Score, Ranks, Missions, UI Banner)
+    // --------------------------------------------------------------------------
+    let bannerTimeout = null;
+    function showBanner(title, desc, duration = 2600) {
+        const el = document.getElementById('event-banner');
+        document.getElementById('event-title').textContent = title;
+        document.getElementById('event-desc').textContent = desc;
+        el.style.opacity = '1';
+        el.style.transform = 'translate(-50%, 0)';
+        clearTimeout(bannerTimeout);
+        bannerTimeout = setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transform = 'translate(-50%, -10px)';
+        }, duration);
+    }
+
+    function addScore(basePoints, label = '') {
+        const mult = gameState.multiplier * (gameState.novaBuffTimer > 0 ? 2 : 1);
+        const pts = Math.round(basePoints * mult);
+        gameState.score += pts;
+        gameState.combo++;
+        gameState.comboTimer = 3.2;
+
+        if (gameState.score > gameState.highScore) {
+            gameState.highScore = gameState.score;
+            localStorage.setItem('space_cadet_3d_highscore', String(gameState.highScore));
+        }
+        if (label) {
+            gameState.dmdMessage = `${label} +${pts.toLocaleString()}`;
+            gameState.dmdMsgTimer = 2.5;
+        }
+
+        // Check Rank Up
+        if (gameState.rankIndex < RANKS.length - 1 && gameState.score >= RANKS[gameState.rankIndex + 1].minScore) {
+            gameState.rankIndex++;
+            const newRank = RANKS[gameState.rankIndex].name;
+            sound.playFanfare();
+            showBanner(`🎖️ 軍階晉升：${newRank}！`, '獲得星際艦隊最高榮譽表揚');
+            gameState.dmdMessage = `晉升為 ${newRank}！`;
+            gameState.dmdMsgTimer = 4.0;
+        }
+    }
+
+    function advanceMission(type, amount = 1) {
+        const m = MISSIONS[gameState.missionIdx];
+        if (m.id !== type) return;
+        gameState.missionProgress += amount;
+        if (gameState.missionProgress >= m.target) {
+            addScore(m.reward, '任務完成');
+            sound.playFanfare();
+            showBanner(`✅ 任務完成：${m.name}`, `獎勵 +${m.reward.toLocaleString()} 分！`);
+            gameState.missionIdx = (gameState.missionIdx + 1) % MISSIONS.length;
+            gameState.missionProgress = 0;
+        }
+    }
+
+    function triggerPulseLight(x, y, color) {
+        const worldPos = new THREE.Vector3(x, 1.2, y);
+        tableGroup.localToWorld(worldPos);
+        pulseLight.position.copy(worldPos);
+        pulseLight.color.setHex(color);
+        pulseLight.intensity = 4.5;
+        gsap.to(pulseLight, { intensity: 0, duration: 0.35, overwrite: true });
+    }
+
+    // --------------------------------------------------------------------------
+    // 11. PHYSICS STEP (16x Sub-stepping)
+    // --------------------------------------------------------------------------
+    function stepPhysics(dt) {
+        if (gameState.gameOver) return;
+
+        // Wormhole capture sequence
+        if (wormhole.active) {
+            wormhole.timer -= dt;
+            const angle = (0.9 - wormhole.timer) * 14;
+            const r = Math.max(0.05, wormhole.timer * 0.6);
+            ball.x = wormhole.x + Math.cos(angle) * r;
+            ball.y = wormhole.y + Math.sin(angle) * r;
+            ball.vx = 0; ball.vy = 0;
+            if (wormhole.timer <= 0) {
+                wormhole.active = false;
+                wormhole.cooldown = 1.6;
+                const ejectAngle = Math.PI * 0.68 + (Math.random() - 0.5) * 0.35;
+                ball.vx = Math.cos(ejectAngle) * 18;
+                ball.vy = Math.sin(ejectAngle) * 18;
+                sound.playWormhole(true);
+                triggerPulseLight(wormhole.x, wormhole.y, 0xa855f7);
+                addScore(3500, '蟲洞傳送');
+                advanceMission('wormhole', 1);
+            }
+            return;
+        }
+
+        // Plunger charging
+        if (ball.inPlunger && plungerCharging) {
+            plungerCharge = Math.min(1, plungerCharge + dt * 1.15);
+            plungerGroup.position.z = 10.6 + plungerCharge * 1.35;
+            document.getElementById('plunger-meter-wrap').style.opacity = '1';
+            document.getElementById('plunger-meter-fill').style.height = `${Math.round(plungerCharge * 100)}%`;
+        }
+
+        const SUBSTEPS = 16;
+        const subDt = dt / SUBSTEPS;
+        const GRAVITY = 21.5; // Scaled for 6.5° tilted table feel
+
+        for (let s = 0; s < SUBSTEPS; s++) {
+            // Update Flippers
+            for (const f of flippers) {
+                f.prevAngle = f.angle;
+                const target = (f.pressed && !gameState.tilted) ? f.activeAngle : f.restAngle;
+                const speed = f.pressed ? 24.0 : 16.0;
+                const diff = target - f.angle;
+                const maxStep = speed * subDt;
+                if (Math.abs(diff) <= maxStep) f.angle = target;
+                else f.angle += Math.sign(diff) * maxStep;
+                f.omega = (f.angle - f.prevAngle) / subDt;
+            }
+
+            // Gravity & Velocity Integration
+            if (!ball.inPlunger) {
+                ball.vy += GRAVITY * subDt;
+                // Mild air/rolling drag
+                ball.vx *= (1 - 0.08 * subDt);
+                ball.vy *= (1 - 0.08 * subDt);
+            } else {
+                // Keep ball resting on plunger
+                ball.vy += GRAVITY * subDt;
+                if (ball.y > 9.75) { ball.y = 9.75; if (ball.vy > 0) ball.vy = 0; }
+            }
+
+            // Clamp max speed for stability
+            const spd = Math.hypot(ball.vx, ball.vy);
+            if (spd > 38) {
+                ball.vx = (ball.vx / spd) * 38;
+                ball.vy = (ball.vy / spd) * 38;
+            }
+
+            ball.x += ball.vx * subDt;
+            ball.y += ball.vy * subDt;
+
+            // Exit plunger lane check
+            if (ball.inPlunger && ball.y < -5.8) {
+                ball.inPlunger = false;
+            }
+
+            // One-way gate at top of plunger lane (blocks ball from re-entering plunger lane)
+            if (!ball.inPlunger && ball.y < -5.2 && ball.y > -7.2 && ball.x > 4.4 && ball.vx > 0) {
+                ball.x = 4.4;
+                ball.vx = -Math.abs(ball.vx) * 0.7;
+            }
+
+            // 1. Wall Segment Collisions
+            for (const w of wallSegments) {
+                const cp = closestPointOnSegment(ball.x, ball.y, w.x1, w.y1, w.x2, w.y2);
+                const dx = ball.x - cp.x, dy = ball.y - cp.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < BALL_RADIUS && dist > 1e-6) {
+                    const nx = dx / dist, ny = dy / dist;
+                    ball.x = cp.x + nx * BALL_RADIUS;
+                    ball.y = cp.y + ny * BALL_RADIUS;
+                    const vn = ball.vx * nx + ball.vy * ny;
+                    if (vn < 0) {
+                        ball.vx -= (1 + w.restitution) * vn * nx;
+                        ball.vy -= (1 + w.restitution) * vn * ny;
+                    }
+                }
+            }
+
+            // 2. Flipper Capsule Collisions with Angular Impulse
+            for (const f of flippers) {
+                const ex = f.px + Math.cos(f.angle) * f.length;
+                const ey = f.py + Math.sin(f.angle) * f.length;
+                const cp = closestPointOnSegment(ball.x, ball.y, f.px, f.py, ex, ey);
+                const dx = ball.x - cp.x, dy = ball.y - cp.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = BALL_RADIUS + f.radius;
+                if (dist < minDist && dist > 1e-6) {
+                    const nx = dx / dist, ny = dy / dist;
+                    ball.x = cp.x + nx * minDist;
+                    ball.y = cp.y + ny * minDist;
+
+                    // Flipper surface velocity at contact point
+                    const rx = cp.x - f.px, ry = cp.y - f.py;
+                    const vfx = -f.omega * ry;
+                    const vfy = f.omega * rx;
+                    const relVx = ball.vx - vfx;
+                    const relVy = ball.vy - vfy;
+                    const relVn = relVx * nx + relVy * ny;
+                    if (relVn < 0) {
+                        const restitution = Math.abs(f.omega) > 1 ? 0.85 : 0.45;
+                        ball.vx -= (1 + restitution) * relVn * nx;
+                        ball.vy -= (1 + restitution) * relVn * ny;
+                        // Extra upward kick when actively flipping
+                        if (Math.abs(f.omega) > 3) {
+                            ball.vx += vfx * 0.28;
+                            ball.vy += vfy * 0.28;
+                        }
+                    }
+                }
+            }
+
+            // 3. Attack Bumpers
+            for (const b of bumpers) {
+                const dx = ball.x - b.x, dy = ball.y - b.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = BALL_RADIUS + b.r;
+                if (dist < minDist && dist > 1e-6) {
+                    const nx = dx / dist, ny = dy / dist;
+                    ball.x = b.x + nx * minDist;
+                    ball.y = b.y + ny * minDist;
+                    const kickSpeed = Math.max(15.5, Math.hypot(ball.vx, ball.vy) * 1.08);
+                    ball.vx = nx * kickSpeed;
+                    ball.vy = ny * kickSpeed;
+
+                    // Upgrade bumper level on hits
+                    b.hits++;
+                    b.level = Math.min(3, Math.floor(b.hits / 3));
+                    const col = bumperColors[b.level];
+                    b.capMat.color.setHex(col);
+                    b.capMat.emissive.setHex(col);
+                    b.ring.material.color.setHex(col);
+
+                    // GSAP bounce & shockwave
+                    gsap.fromTo(b.mesh.scale, { x: 1.28, y: 1.2, z: 1.28 }, { x: 1, y: 1, z: 1, duration: 0.22, ease: 'elastic.out(1, 0.4)' });
+                    b.ring.material.opacity = 0.9;
+                    b.ring.scale.set(1, 1, 1);
+                    gsap.to(b.ring.scale, { x: 2.1, y: 2.1, duration: 0.28 });
+                    gsap.to(b.ring.material, { opacity: 0, duration: 0.28 });
+
+                    sound.playBumper(b.level);
+                    triggerPulseLight(b.x, b.y, col);
+                    gameState.bumperHeat = Math.min(100, gameState.bumperHeat + 18);
+                    addScore(500 + b.level * 350, '攻擊緩衝器');
+                    advanceMission('bumpers', 1);
+                }
+            }
+
+            // 4. Slingshots
+            for (const sl of slingshots) {
+                const cp = closestPointOnSegment(ball.x, ball.y, sl.x1, sl.y1, sl.x2, sl.y2);
+                const dx = ball.x - cp.x, dy = ball.y - cp.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < BALL_RADIUS + 0.12 && dist > 1e-6) {
+                    const nx = dx / dist, ny = dy / dist;
+                    ball.x = cp.x + nx * (BALL_RADIUS + 0.12);
+                    ball.y = cp.y + ny * (BALL_RADIUS + 0.12);
+                    ball.vx = sl.nx * 16.5;
+                    ball.vy = sl.ny * 16.5;
+                    sound.playSlingshot();
+                    triggerPulseLight(cp.x, cp.y, 0xff2a85);
+                    gsap.fromTo(sl.mesh.scale, { x: 1.15, z: 1.15 }, { x: 1, z: 1, duration: 0.18 });
+                    addScore(350, '三角彈射器');
+                }
+            }
+
+            // 5. Drop Targets (Hazard & Fuel)
+            for (const t of dropTargets) {
+                if (t.down) continue;
+                const dx = ball.x - t.x, dy = ball.y - t.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < BALL_RADIUS + t.r) {
+                    t.down = true;
+                    ball.vx = -ball.vx * 0.75;
+                    gsap.to(t.mesh.position, { y: -0.35, duration: 0.18 });
+                    sound.playTarget();
+                    triggerPulseLight(t.x, t.y, t.type === 'fuel' ? 0xf59e0b : 0x00ff88);
+
+                    if (t.type === 'fuel') {
+                        gameState.fuel = Math.min(100, gameState.fuel + 35);
+                        addScore(1200, '燃料補給');
+                        advanceMission('fuel', 1);
+                    } else {
+                        addScore(1200, '護盾靶擊倒');
+                        advanceMission('hazard', 1);
+                    }
+
+                    // Check if all 3 of that type are down
+                    const sameType = dropTargets.filter(dt => dt.type === t.type);
+                    if (sameType.every(dt => dt.down)) {
+                        if (t.type === 'hazard') {
+                            gameState.kickbackActive = true;
+                            showBanner('🛡️ 左側出球道護盾啟動！', '可彈回落入左側的彈珠');
+                        } else {
+                            gameState.fuel = 100;
+                            showBanner('⛽ 燃料槽 100% 補滿！', '獲得額外 3,000 獎勵分');
+                            addScore(3000);
+                        }
+                        setTimeout(() => {
+                            sameType.forEach(dt => {
+                                dt.down = false;
+                                gsap.to(dt.mesh.position, { y: 0.42, duration: 0.35 });
+                            });
+                        }, 1800);
+                    }
+                }
+            }
+
+            // 6. Top Rollover Lanes
+            for (const r of rollovers) {
+                if (r.cooldown > 0) r.cooldown -= subDt;
+                if (r.cooldown <= 0 && Math.hypot(ball.x - r.x, ball.y - r.y) < 0.65) {
+                    r.cooldown = 0.8;
+                    if (!r.lit) {
+                        r.lit = true;
+                        r.mat.color.setHex(0x00ff88);
+                        const litCount = rollovers.filter(x => x.lit).length;
+                        sound.playRollover(litCount);
+                        addScore(600, '上層通道');
+                        if (litCount === 3) {
+                            const mults = [1, 2, 3, 5];
+                            const idx = mults.indexOf(gameState.multiplier);
+                            gameState.multiplier = mults[Math.min(idx + 1, mults.length - 1)];
+                            sound.playFanfare();
+                            showBanner(`⚡ 分數倍率提升至 ${gameState.multiplier}x！`, '所有上層通道已完成點亮');
+                            setTimeout(() => {
+                                rollovers.forEach(x => { x.lit = false; x.mat.color.setHex(0x1e3a8a); });
+                            }, 900);
+                        }
+                    }
+                }
+            }
+
+            // 7. Hyperspace Ramp / Loop
+            if (hyperspace.cooldown > 0) hyperspace.cooldown -= subDt;
+            if (hyperspace.cooldown <= 0 && Math.hypot(ball.x - hyperspace.x, ball.y - hyperspace.y) < hyperspace.r && ball.vy < -2) {
+                hyperspace.cooldown = 1.8;
+                ball.vx = 14.5;
+                ball.vy = -12.0;
+                sound.playHyperspace();
+                triggerPulseLight(hyperspace.x, hyperspace.y, 0xff2a85);
+                addScore(4500, '超空間加速');
+                advanceMission('hyperspace', 1);
+            }
+
+            // 8. Black Hole Wormhole
+            if (wormhole.cooldown > 0) wormhole.cooldown -= subDt;
+            if (wormhole.cooldown <= 0 && Math.hypot(ball.x - wormhole.x, ball.y - wormhole.y) < wormhole.r) {
+                wormhole.active = true;
+                wormhole.timer = 0.9;
+                sound.playWormhole(false);
+                showBanner('🌀 進入黑洞蟲洞！', '正在進行超空間能量充能...', 1200);
+                break;
+            }
+
+            // 9. Left Outlane Kickback Shield
+            if (gameState.kickbackActive && ball.x < -4.2 && ball.y > 7.8 && ball.vy > 0) {
+                ball.vy = -22;
+                ball.vx = 4.5;
+                gameState.kickbackActive = false;
+                sound.playHyperspace();
+                triggerPulseLight(-5.0, 8.2, 0x00ff88);
+                showBanner('🛡️ 護盾彈回救球成功！', '左側出球道護盾已消耗');
+            }
+
+            // 10. Ball Drain Check
+            if (ball.y > 11.4) {
+                handleBallDrain();
+                break;
+            }
+        }
+
+        // Anti-stuck detection (if ball stops moving outside plunger for > 2.5s)
+        const currentSpd = Math.hypot(ball.vx, ball.vy);
+        gameState.ballSpeed = currentSpd;
+        if (!ball.inPlunger && !wormhole.active && currentSpd < 0.25) {
+            ball.stuckTimer += dt;
+            if (ball.stuckTimer > 2.5) {
+                ball.vx += (Math.random() - 0.5) * 8;
+                ball.vy -= 9;
+                ball.stuckTimer = 0;
+                gameState.dmdMessage = '自動微震脫困已啟動';
+            }
+        } else {
+            ball.stuckTimer = 0;
+        }
+    }
+
+    function handleBallDrain() {
+        sound.playDrain();
+        gameState.ballsLeft--;
+        gameState.multiplier = 1;
+        gameState.combo = 0;
+        if (gameState.ballsLeft <= 0) {
+            gameState.gameOver = true;
+            document.getElementById('go-score').textContent = gameState.score.toLocaleString();
+            document.getElementById('go-high').textContent = gameState.highScore.toLocaleString();
+            document.getElementById('go-rank').textContent = RANKS[gameState.rankIndex].name;
+            const modal = document.getElementById('gameover-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        } else {
+            showBanner(`💫 剩餘彈珠：${gameState.ballsLeft} 顆`, '按住空白鍵或發球鈕再次發射');
+            resetBallToPlunger();
+        }
+    }
+
+    function restartGame() {
+        gameState.score = 0;
+        gameState.ballsLeft = 3;
+        gameState.rankIndex = 0;
+        gameState.multiplier = 1;
+        gameState.combo = 0;
+        gameState.fuel = 100;
+        gameState.missionIdx = 0;
+        gameState.missionProgress = 0;
+        gameState.kickbackActive = false;
+        gameState.novaBuffTimer = 0;
+        gameState.tilted = false;
+        gameState.gameOver = false;
+        gameState.dmdMessage = '新任務開始！請發射彈珠';
+        document.getElementById('gameover-modal').classList.add('hidden');
+        document.getElementById('gameover-modal').classList.remove('flex');
+        resetBallToPlunger();
+        sound.playFanfare();
+    }
+
+    // --------------------------------------------------------------------------
+    // 12. INTERACTION: KEYBOARD, TOUCH, NUDGE & 3D CHARACTER RAYCASTING
+    // --------------------------------------------------------------------------
+    function setFlipper(side, pressed) {
+        sound.init();
+        const f = flippers.find(x => x.side === side);
+        if (f && f.pressed !== pressed) {
+            f.pressed = pressed;
+            if (!gameState.tilted) sound.playFlipper(pressed);
+        }
+        const btn = document.getElementById(side === 'left' ? 'ctrl-left' : 'ctrl-right');
+        if (btn) btn.classList.toggle('pressed', pressed);
+    }
+
+    function startPlunger() {
+        sound.init();
+        if (ball.inPlunger) {
+            plungerCharging = true;
+            document.getElementById('ctrl-plunger').classList.add('pressed');
+        }
+    }
+
+    function releasePlunger() {
+        document.getElementById('ctrl-plunger').classList.remove('pressed');
+        document.getElementById('plunger-meter-wrap').style.opacity = '0';
+        if (ball.inPlunger && plungerCharging) {
+            plungerCharging = false;
+            const power = 21 + plungerCharge * 15.5;
+            ball.vy = -power;
+            ball.vx = (Math.random() - 0.5) * 0.4;
+            sound.playPlungerLaunch();
+            gsap.to(plungerGroup.position, { z: 10.6, duration: 0.14, ease: 'back.out(2)' });
+            plungerCharge = 0;
+        }
+    }
+
+    function nudgeTable() {
+        sound.init();
+        if (gameState.tilted || ball.inPlunger) return;
+        gameState.nudgeCount++;
+        gameState.nudgeResetTimer = 4.0;
+        if (gameState.nudgeCount >= 3) {
+            gameState.tilted = true;
+            sound.playNudge(true);
+            showBanner('⚠️ T I L T 警告！', '機台過度晃動，本球擋板已鎖定！', 3000);
+        } else {
+            sound.playNudge(false);
+            ball.vx += (Math.random() - 0.5) * 6.5;
+            ball.vy -= 4.2;
+            gsap.fromTo(machineGroup.position, { x: 0.25 }, { x: 0, duration: 0.22, ease: 'elastic.out(1, 0.3)' });
+        }
+    }
+
+    // Keyboard Events
+    window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z' || k === 'a' || e.key === 'ArrowLeft') setFlipper('left', true);
+        if (k === '/' || k === 'd' || e.key === 'ArrowRight') setFlipper('right', true);
+        if (e.code === 'Space' || e.key === 'ArrowDown') { e.preventDefault(); startPlunger(); }
+        if (k === 'w' || k === 'x' || e.key === 'ArrowUp') nudgeTable();
+    });
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'z' || k === 'a' || e.key === 'ArrowLeft') setFlipper('left', false);
+        if (k === '/' || k === 'd' || e.key === 'ArrowRight') setFlipper('right', false);
+        if (e.code === 'Space' || e.key === 'ArrowDown') releasePlunger();
+    });
+
+    // Touch / Mouse Arcade Buttons (Stop propagation so OrbitControls doesn't rotate!)
+    function bindArcadeBtn(id, onDown, onUp) {
+        const el = document.getElementById(id);
+        const down = (e) => { e.preventDefault(); e.stopPropagation(); onDown(); };
+        const up = (e) => { e.preventDefault(); e.stopPropagation(); if (onUp) onUp(); };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointerleave', up);
+        el.addEventListener('pointercancel', up);
+    }
+    bindArcadeBtn('ctrl-left', () => setFlipper('left', true), () => setFlipper('left', false));
+    bindArcadeBtn('ctrl-right', () => setFlipper('right', true), () => setFlipper('right', false));
+    bindArcadeBtn('ctrl-plunger', startPlunger, releasePlunger);
+    bindArcadeBtn('ctrl-nudge', nudgeTable, null);
+
+    // 3D Character Raycasting on Canvas Click/Tap
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+        sound.init();
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+        // Ignore if user was dragging OrbitControls
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 8) return;
+
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const charRoots = interactiveCharacters.map(c => c.root);
+        const hits = raycaster.intersectObjects(charRoots, true);
+        if (hits.length > 0) {
+            const cid = hits[0].object.userData.characterId;
+            triggerCharacterInteraction(cid);
+        }
+    });
+
+    function triggerCharacterInteraction(cid) {
+        sound.playCharacter(cid);
+        if (cid === 'nova') {
+            gsap.to(charNova.rightArm.rotation, { x: -2.4, duration: 0.25, yoyo: true, repeat: 1 });
+            gameState.novaBuffTimer = 15.0;
+            gameState.kickbackActive = true;
+            showBanner('👩‍🚀 諾娃艦長：「全艦進入戰鬥狀態！」', '啟動 15 秒 2x 分數倍率 + 左側出球道護盾！', 3200);
+        } else if (cid === 'kai') {
+            gsap.to(charKai.rightArm.rotation, { x: -1.8, z: 0.5, duration: 0.22, yoyo: true, repeat: 3 });
+            gameState.fuel = 100;
+            bumpers.forEach(b => {
+                b.level = Math.min(3, b.level + 1);
+                const col = bumperColors[b.level];
+                b.capMat.color.setHex(col);
+                b.capMat.emissive.setHex(col);
+            });
+            showBanner('🔧 首席工程師阿凱：「引擎超頻完畢！」', '飛船燃料 100% 補滿，攻擊緩衝器全數升級！', 3200);
+        } else if (cid === 'r9') {
+            gsap.to(charR9.root.rotation, { z: charR9.root.rotation.z + Math.PI * 2, duration: 0.75, ease: 'power2.inOut' });
+            addScore(5000, 'R-9 蟲洞校準');
+            advanceMission(MISSIONS[gameState.missionIdx].id, 1);
+            showBanner('🤖 領航機器人 R-9：「嗶嗶—蟲洞校準完成！」', '獲得 +5,000 分並推進當前任務進度！', 3200);
+        }
+    }
+
+    // --------------------------------------------------------------------------
+    // 13. CAMERA PRESETS (GSAP Smooth Transitions)
+    // --------------------------------------------------------------------------
+    const CAMERA_PRESETS = {
+        overview: { pos: [0, 24, 34], target: [0, 6, -2] },
+        classic:  { pos: [0, 21.5, 22.5], target: [0, 4.5, 1.0] },
+        bridge:   { pos: [-16, 10.5, 16], target: [0, 6.5, -2] }
+    };
+
+    function setCameraPreset(mode) {
+        gameState.cameraMode = mode;
+        ['cam-overview', 'cam-classic', 'cam-follow', 'cam-bridge'].forEach(id => {
+            document.getElementById(id).classList.remove('active-btn');
+        });
+        document.getElementById(`cam-${mode}`).classList.add('active-btn');
+
+        if (mode === 'follow') return; // Handled dynamically in animation loop
+        const p = CAMERA_PRESETS[mode];
+        gsap.to(camera.position, { x: p.pos[0], y: p.pos[1], z: p.pos[2], duration: 1.1, ease: 'power3.inOut' });
+        gsap.to(controls.target, { x: p.target[0], y: p.target[1], z: p.target[2], duration: 1.1, ease: 'power3.inOut' });
+    }
+
+    document.getElementById('cam-overview').addEventListener('click', () => setCameraPreset('overview'));
+    document.getElementById('cam-classic').addEventListener('click', () => setCameraPreset('classic'));
+    document.getElementById('cam-follow').addEventListener('click', () => setCameraPreset('follow'));
+    document.getElementById('cam-bridge').addEventListener('click', () => setCameraPreset('bridge'));
+
+    // Utility UI Buttons
+    document.getElementById('btn-sfx').addEventListener('click', (e) => {
+        sound.init();
+        sound.sfxEnabled = !sound.sfxEnabled;
+        e.currentTarget.textContent = sound.sfxEnabled ? '🔊' : '🔇';
+    });
+    document.getElementById('btn-bgm').addEventListener('click', async (e) => {
+        await sound.init();
+        const on = sound.toggleBGM();
+        e.currentTarget.classList.toggle('active-btn', on);
+    });
+    document.getElementById('btn-restart').addEventListener('click', restartGame);
+    document.getElementById('btn-play-again').addEventListener('click', restartGame);
+
+    const helpModal = document.getElementById('help-modal');
+    document.getElementById('btn-help').addEventListener('click', () => { helpModal.classList.remove('hidden'); helpModal.classList.add('flex'); });
+    const closeHelp = () => { helpModal.classList.add('hidden'); helpModal.classList.remove('flex'); };
+    document.getElementById('btn-close-help').addEventListener('click', closeHelp);
+    document.getElementById('btn-close-help-2').addEventListener('click', closeHelp);
+
+    // Collapsible HUD toggle
+    let hudCollapsed = false;
+    document.getElementById('btn-toggle-hud').addEventListener('click', (e) => {
+        hudCollapsed = !hudCollapsed;
+        document.getElementById('hud-details').style.display = hudCollapsed ? 'none' : 'flex';
+        e.currentTarget.textContent = hudCollapsed ? '▼' : '▲';
+    });
+
+    // --------------------------------------------------------------------------
+    // 14. HUD & 3D SYNC LOOP
+    // --------------------------------------------------------------------------
+    let lastTime = performance.now();
+    let uiTimer = 0;
+
+    function updateHUD() {
+        document.getElementById('hud-score').textContent = gameState.score.toLocaleString();
+        document.getElementById('hud-highscore').textContent = gameState.highScore.toLocaleString();
+        document.getElementById('hud-rank').textContent = RANKS[gameState.rankIndex].name;
+        document.getElementById('hud-balls').textContent = `球數: ${gameState.ballsLeft}`;
+        const effMult = gameState.multiplier * (gameState.novaBuffTimer > 0 ? 2 : 1);
+        document.getElementById('hud-multiplier').textContent = `倍率 ${effMult}x${gameState.combo > 2 ? ` | ${gameState.combo}連擊` : ''}`;
+
+        const m = MISSIONS[gameState.missionIdx];
+        document.getElementById('hud-mission-name').textContent = m.name;
+        document.getElementById('hud-mission-prog').textContent = `${gameState.missionProgress}/${m.target}`;
+
+        const fuelPct = Math.round(gameState.fuel);
+        document.getElementById('hud-fuel-text').textContent = `${fuelPct}%`;
+        document.getElementById('hud-fuel-bar').style.width = `${fuelPct}%`;
+
+        // Buff badges
+        const buffsEl = document.getElementById('hud-buffs');
+        let html = '';
+        if (gameState.novaBuffTimer > 0) {
+            html += `<span class="px-2 py-0.5 rounded bg-cyan-900/80 border border-cyan-400/60 text-[10px] text-cyan-200 font-bold">👩‍🚀 艦長 2x (${Math.ceil(gameState.novaBuffTimer)}s)</span>`;
+        }
+        if (gameState.kickbackActive) {
+            html += `<span class="px-2 py-0.5 rounded bg-emerald-900/80 border border-emerald-400/60 text-[10px] text-emerald-200 font-bold">🛡️ 左側護盾就緒</span>`;
+        }
+        buffsEl.innerHTML = html;
+    }
+
+    function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.033);
+        lastTime = now;
+        const t = now * 0.001;
+
+        // 1. Physics
+        stepPhysics(dt);
+
+        // 2. Sync 3D Ball & Flippers
+        ballMesh.position.set(ball.x, BALL_RADIUS, ball.y);
+        const worldBallPos = new THREE.Vector3();
+        ballMesh.getWorldPosition(worldBallPos);
+        ballLight.position.set(worldBallPos.x, worldBallPos.y + 1.2, worldBallPos.z);
+
+        flippers.forEach(f => {
+            f.mesh.rotation.y = f.side === 'left' ? -f.angle : -(f.angle - Math.PI);
+        });
+
+        // Kickback LED color
+        kickbackLED.material.color.setHex(gameState.kickbackActive ? 0x00ff88 : 0x1e293b);
+
+        // 3. Animate Bridge Machinery & Characters
+        planetMesh.rotation.y += dt * 0.06;
+        starPoints.rotation.y += dt * 0.005;
+
+        const warpSpeed = 1.2 + gameState.ballSpeed * 0.14 + gameState.combo * 0.25;
+        warpRings.forEach((r, i) => {
+            r.rotation.z += dt * warpSpeed * (i % 2 === 0 ? 1 : -1);
+        });
+        orreryOrbits.forEach(o => { o.pivot.rotation.y += dt * o.speed; });
+        dishHead.rotation.y = Math.sin(t * 0.7) * 1.1;
+        whRing.rotation.z -= dt * 3.5;
+        hsRing.rotation.z += dt * 2.0;
+
+        // Character idle breathing & Drone orbit
+        charNova.torso.position.y = 3.5 + Math.sin(t * 2.2) * 0.05;
+        charKai.torso.position.y = 3.5 + Math.sin(t * 2.5 + 1) * 0.05;
+        charR9.root.position.y = 8.8 + Math.sin(t * 2.0) * 0.55;
+        charR9.root.position.x = 9.5 + Math.cos(t * 0.6) * 1.4;
+
+        // Warning Beacons
+        const alertIntensity = gameState.tilted ? (Math.sin(t * 18) > 0 ? 3.5 : 0.2) : 0.8;
+        beaconLeft.intensity = alertIntensity;
+        beaconRight.intensity = gameState.tilted ? (Math.sin(t * 18) <= 0 ? 3.5 : 0.2) : 0.8;
+
+        // Timers
+        if (!ball.inPlunger && !gameState.gameOver) {
+            gameState.fuel = Math.max(0, gameState.fuel - dt * 1.1);
+        }
+        if (gameState.novaBuffTimer > 0) gameState.novaBuffTimer = Math.max(0, gameState.novaBuffTimer - dt);
+        if (gameState.comboTimer > 0) {
+            gameState.comboTimer -= dt;
+            if (gameState.comboTimer <= 0) gameState.combo = 0;
+        }
+        if (gameState.nudgeResetTimer > 0) {
+            gameState.nudgeResetTimer -= dt;
+            if (gameState.nudgeResetTimer <= 0) gameState.nudgeCount = 0;
+        }
+        gameState.bumperHeat = Math.max(0, gameState.bumperHeat - dt * 12);
+
+        // Ball Follow Camera Mode
+        if (gameState.cameraMode === 'follow') {
+            controls.target.lerp(worldBallPos, 0.12);
+            const desiredCam = new THREE.Vector3(worldBallPos.x * 0.55, 15.5, worldBallPos.z + 11.5);
+            camera.position.lerp(desiredCam, 0.08);
+        }
+
+        // Periodic UI & 3D CanvasTexture updates (~15fps for crisp performance)
+        uiTimer += dt;
+        if (uiTimer >= 0.065) {
+            uiTimer = 0;
+            speedHistory.push(gameState.ballSpeed);
+            speedHistory.shift();
+            updateHUD();
+            updateDMDTexture();
+            updateRadarTexture(t);
+            updateEngTexture(t);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    // Responsive Resize
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Start on window load
+    window.onload = function () {
+        updateHUD();
+        updateDMDTexture();
+        requestAnimationFrame(animate);
+    };
+    </script>
+
+    <!-- RWD：直向裝置提示（可關閉） -->
+    <script>
+        (function () {
+            var hint = document.getElementById('orientation-hint');
+            var closeBtn = document.getElementById('orientation-hint-close');
+            if (!hint) return;
+            if (!sessionStorage.getItem('sc3d-orientation-dismissed')) hint.classList.add('enabled');
+            closeBtn && closeBtn.addEventListener('click', function () {
+                hint.classList.remove('enabled');
+                sessionStorage.setItem('sc3d-orientation-dismissed', '1');
+            });
+        })();
+    </script>
+
+    <!-- PWA：Service Worker 註冊 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js').catch(function () {});
+            });
+        }
+    </script>
+</body>
+</html>
